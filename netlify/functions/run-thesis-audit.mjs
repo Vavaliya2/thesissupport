@@ -45,7 +45,7 @@ async function getAIReview(audit, profile) {
   const checkSummary = audit.checks.map(c => `${c.title}: ${c.status.toUpperCase()} — ${c.detail}`).join('\n');
   const userText = `METADATA\nFile type: ${audit.metadata.fileType}\nInstitution profile: ${audit.metadata.profileLabel || profile}\nProfile notes: ${audit.metadata.profileNotes || 'General checks only.'}\nStudy level: ${audit.metadata.studyLevel}\nWords detected: ${audit.metadata.wordCount}\nMain text words (estimated section): ${audit.metadata.mainTextWords}\n\nMECHANICAL CHECKS (may include heuristic warnings)\n${checkSummary}\n\nOPENING SECTION EXCERPT\n${opening}\n\nCONCLUSION SECTION EXCERPT (if found)\n${conclusion}`;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 38000);
+  const timeout = setTimeout(() => controller.abort(), 25000);
   try {
     const response = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
@@ -64,7 +64,16 @@ async function getAIReview(audit, profile) {
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
       console.error('run-thesis-audit: AI provider returned status', response.status);
-      throw new Error(response.status === 429 ? 'The audit service is busy. Please try again later.' : 'The AI review could not be completed. Please try again later.');
+      if (response.status === 401 || response.status === 403) {
+        throw new Error(`The AI provider rejected the API key or project permissions (HTTP ${response.status}). Check OPENAI_API_KEY and API project access in Netlify.`);
+      }
+      if (response.status === 429) {
+        throw new Error('The AI provider rate limit or billing quota was reached (HTTP 429). Check API billing and usage limits, then try again.');
+      }
+      if (response.status === 400) {
+        throw new Error('The AI provider rejected the request (HTTP 400). Check the configured OPENAI_MODEL and request settings.');
+      }
+      throw new Error(`The AI provider could not complete the review (HTTP ${response.status}). Please try again later.`);
     }
     const outputText = extractResponseText(payload);
     const parsed = parseJson(outputText);
@@ -86,50 +95,66 @@ async function getAIReview(audit, profile) {
       }
     };
   } catch (err) {
-    if (err.name === 'AbortError') throw new Error('The AI review took too long. The document has been removed; please try again with a smaller or text-based file.');
+    if (err.name === 'AbortError') throw new Error('The AI review exceeded its 25-second time limit. The document will be removed; please try again with a smaller file or later.');
     throw err;
   } finally { clearTimeout(timeout); }
 }
 
 export const handler = async (event) => {
-  if (event.httpMethod !== 'POST') return json(405, { error: 'Use POST to run an audit.' });
+  let stage = 'request validation';
+  if (event.httpMethod !== 'POST') return json(405, { error: 'Use POST to run an audit.', stage });
   let storage = null; let bucket = null; let path = null; let shouldDelete = false;
   try {
+    stage = 'validating request origin';
     assertSameOrigin(event);
+    stage = 'checking audit configuration';
     if (!auditEnabled()) {
       const issues = auditConfigurationIssues();
       console.error('run-thesis-audit: service unavailable; configuration issues:', issues.join(', '));
-      return plainError(503, `The audit service is not ready. Missing or disabled server configuration: ${issues.join(', ')}.`);
+      return json(503, { error: `The audit service is not ready. Missing or disabled server configuration: ${issues.join(', ')}.`, stage });
     }
+    stage = 'parsing request';
     let body;
-    try { body = JSON.parse(event.body || '{}'); } catch { return plainError(400, 'Invalid audit request.'); }
+    try { body = JSON.parse(event.body || '{}'); } catch { return json(400, { error: 'Invalid audit request.', stage }); }
     path = String(body.path || '');
     const profile = String(body.profile || 'other');
     const level = String(body.level || 'other');
-    if (!/^incoming\/\d+-[0-9a-f-]{36}\.(?:pdf|docx)$/i.test(path)) return plainError(400, 'The upload reference is invalid or expired. Please upload the file again.');
-    if (!PROFILES.has(profile) || !LEVELS.has(level)) return plainError(400, 'Choose a valid study profile and level.');
+    if (!/^incoming\/\d+-[0-9a-f-]{36}\.(?:pdf|docx)$/i.test(path)) return json(400, { error: 'The upload reference is invalid or expired. Please upload the file again.', stage });
+    if (!PROFILES.has(profile) || !LEVELS.has(level)) return json(400, { error: 'Choose a valid study profile and level.', stage });
+    stage = 'connecting to private storage';
     const client = getSupabase(); storage = client.supabase; bucket = client.bucket; shouldDelete = true;
+    stage = 'checking audit rate limit';
     try { await claimAuditSlot(storage, event, 'run', 3); }
-    catch (err) { return plainError(err.message.includes('Daily audit limit') ? 429 : 503, err.message); }
+    catch (err) { return json(err.message.includes('Daily audit limit') ? 429 : 503, { error: err.message, stage }); }
+    stage = 'downloading uploaded document';
     const { data: fileBlob, error: downloadError } = await storage.storage.from(bucket).download(path);
-    if (downloadError || !fileBlob) return plainError(400, 'The uploaded file could not be retrieved. It may have expired; please upload again.');
+    if (downloadError || !fileBlob) return json(400, { error: 'The uploaded file could not be retrieved. It may have expired; please upload again.', stage });
     if (fileBlob.size > MAX_FILE_BYTES) throw new Error('The file is larger than 10 MB.');
     const extension = path.toLowerCase().endsWith('.pdf') ? 'pdf' : 'docx';
+    stage = `extracting ${extension.toUpperCase()} text`;
     const buffer = Buffer.from(await fileBlob.arrayBuffer());
     const extracted = await extractDocument(buffer, extension);
     if (extracted.text.length < 800) throw new Error('Not enough selectable text was found. If this is a scanned PDF, run OCR locally or upload a text-based PDF/DOCX.');
+    stage = 'running mechanical document checks';
     const audit = runMechanicalChecks(extracted, profile, level);
+    stage = 'generating AI review';
     const aiReview = await getAIReview(audit, profile);
+    stage = 'returning report';
     return json(200, { report: { checks: audit.checks, metadata: audit.metadata, aiReview } });
   } catch (err) {
-    console.error('run-thesis-audit:', err.name || 'Error', err.message || 'request failed');
-    const message = err.message || 'The audit could not be completed.';
-    const isClientError = /larger than 10 MB|valid PDF|standard DOCX|Only PDF and DOCX|240-page|Not enough selectable text|invalid or expired/i.test(message);
-    return json(isClientError ? 400 : 500, { error: message });
+    const message = err instanceof Error && err.message ? err.message : 'The audit could not be completed.';
+    console.error('run-thesis-audit:', JSON.stringify({
+      stage,
+      name: err?.name || 'Error',
+      message,
+      stack: typeof err?.stack === 'string' ? err.stack.split('\\n').slice(0, 4).join('\\n') : undefined
+    }));
+    const isClientError = /larger than 10 MB|valid PDF|valid DOCX|standard DOCX|Only PDF and DOCX|240-page|Not enough selectable text|invalid or expired/i.test(message);
+    return json(isClientError ? 400 : 500, { error: message, stage });
   } finally {
     if (shouldDelete && storage && bucket && path) {
       try { await storage.storage.from(bucket).remove([path]); }
-      catch (err) { console.error('run-thesis-audit: uploaded document deletion failed', err.name || 'Error'); }
+      catch (err) { console.error('run-thesis-audit: uploaded document deletion failed', JSON.stringify({ stage, name: err?.name || 'Error' })); }
     }
   }
 };
