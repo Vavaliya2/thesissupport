@@ -1,11 +1,15 @@
 import { randomUUID } from 'node:crypto';
-import { getSupabase, json, assertSameOrigin, claimAuditSlot, auditEnabled, verifyTurnstile, MAX_FILE_BYTES } from './lib/security.mjs';
+import { getSupabase, json, assertSameOrigin, claimAuditSlot, auditEnabled, auditConfigurationIssues, verifyTurnstile, MAX_FILE_BYTES } from './lib/security.mjs';
 
 export const handler = async (event) => {
   if (event.httpMethod !== 'POST') return json(405, { error: 'Use POST to prepare an upload.' });
   try {
     assertSameOrigin(event);
-    if (!auditEnabled()) return json(503, { error: 'The audit service is not activated yet. Please contact us while the secure upload service is being configured.' });
+    if (!auditEnabled()) {
+      const issues = auditConfigurationIssues();
+      console.error('create-audit-upload: service unavailable; configuration issues:', issues.join(', '));
+      return json(503, { error: `The audit service is not ready. Missing or disabled server configuration: ${issues.join(', ')}.` });
+    }
     let body;
     try { body = JSON.parse(event.body || '{}'); } catch { return json(400, { error: 'Invalid upload request.' }); }
     const filename = String(body.filename || '').slice(0, 220);
