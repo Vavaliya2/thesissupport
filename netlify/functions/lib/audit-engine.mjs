@@ -1,5 +1,3 @@
-import 'pdf-parse/worker';
-import { PDFParse } from 'pdf-parse';
 import mammoth from 'mammoth';
 import JSZip from 'jszip';
 
@@ -126,13 +124,19 @@ export async function extractDocument(buffer, extension) {
   if (buffer.length > MAX_FILE_BYTES) throw new Error('The uploaded file is larger than 10 MB.');
   if (extension === 'pdf') {
     if (buffer.subarray(0, 5).toString('ascii') !== '%PDF-') throw new Error('The file does not appear to be a valid PDF.');
-    const parser = new PDFParse({ data: buffer });
-    let data;
-    try { data = await parser.getText(); }
-    finally { await parser.destroy(); }
-    const pageTexts = Array.isArray(data.pages) ? data.pages.map((page) => page.text || '') : [];
-    const text = compact(data.text || pageTexts.join('\n'));
-    const pageCount = Number(data.total || pageTexts.length) || null;
+    const { extractText, getDocumentProxy } = await import('unpdf');
+    let pdf;
+    try {
+      pdf = await getDocumentProxy(new Uint8Array(buffer));
+      const data = await extractText(pdf, { mergePages: false });
+      const pageTexts = Array.isArray(data.text) ? data.text : [String(data.text || '')];
+      const text = compact(pageTexts.join('\n'));
+      const pageCount = Number(data.totalPages || pageTexts.length) || null;
+      if (pageCount && pageCount > 240) throw new Error('This PDF is over the 240-page screening limit. Please upload a shorter draft or contact us for a manual assessment.');
+      return { text, pageCount, pageTexts, fileType: 'PDF' };
+    } finally {
+      if (pdf && typeof pdf.destroy === 'function') await pdf.destroy();
+    }
     if (pageCount && pageCount > 240) throw new Error('This PDF is over the 240-page screening limit. Please upload a shorter draft or contact us for a manual assessment.');
     return { text, pageCount, pageTexts, fileType: 'PDF' };
   }
