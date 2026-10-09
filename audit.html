@@ -104,7 +104,11 @@
   <script>
   (function(){
     const MAX_BYTES=10*1024*1024;
+    const pageConfig=window.TSR_CONFIG||{};
     const form=document.getElementById('auditForm'), fileInput=document.getElementById('file'), runButton=document.getElementById('runButton');
+    const turnstileStatus=document.getElementById('turnstileStatus');
+    let turnstileToken='';
+    let turnstileWidgetId=null;
     const profileNotes = {
       'isma': {label:'ISMA — 2023 guidelines', note:'Times New Roman 12 pt body; chapter titles 16 pt bold and subchapters 14 pt bold; 1.5 line spacing; margins 35 mm left, 20 mm right, 25 mm top/bottom. ISMA states 50–60 pages for a bachelor thesis and 70–90 for a master thesis, excluding annexes. The uploaded guideline refers students to a separate citation/bibliography guide in ISMA Moodle; that guide was not included, so this audit does not enforce a specific in-text connector or bibliography style.'},
       'rai': {label:'RAI — 2018 regulation supplied', note:'Times New Roman 12 pt; 1.5 line spacing; first-line indent 1.25 cm; margins 30 mm left, 15 mm right and 20 mm top/bottom. The supplied regulation gives minimum volumes of 60 pages for bachelor theses, 80 for master theses and 40 for qualification papers, excluding appendices. References are numbered in first-citation order using square brackets, e.g. [1]. Confirm that this 2018 regulation and language requirements still apply to your current programme.'},
