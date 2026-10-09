@@ -29,7 +29,7 @@ The AI reviews selected opening text plus a detected conclusion excerpt. It retu
 
 `site-config.js` is configured with the supplied email `wallywest712@gmail.com` and WhatsApp number `37126439993`. Telegram stays hidden until a public username is supplied. The direct WhatsApp and email links are public information and are not secrets.
 
-The audit still needs a Cloudflare Turnstile public site key. Create a Turnstile widget for your production domain (and any test domain), then set `turnstileSiteKey` in `site-config.js` to its public site key. Never put the Turnstile secret in this file.
+A Cloudflare Turnstile widget is configured for the production domain. Keep its public site key in `site-config.js` and the corresponding secret only in Netlify environment variables. Never put the Turnstile secret in this file.
 
 ## Configure the audit backend
 
@@ -55,7 +55,7 @@ Create a Cloudflare Turnstile widget restricted to the deployment domain(s). Add
 
 Set the following under the Netlify site's environment variables (never commit these into files):
 
-- `THESIS_AUDIT_ENABLED` = `false` initially; change to `true` only after storage, Turnstile, secrets, test uploads, deletion, and rate limits are verified
+- `THESIS_AUDIT_DISABLED` = `true` only when you intentionally want to pause the audit service (optional; unset or `false` allows the service to run once all required credentials are configured)
 - `OPENAI_API_KEY` = your server-side API key
 - `OPENAI_MODEL` = `gpt-5.4-mini` (optional; can be changed to a currently supported model)
 - `SUPABASE_URL` = the project URL copied from Supabase Dashboard → Project Settings → API (set in Netlify only; do not put concrete environment values in this README)
@@ -72,7 +72,7 @@ Set the following under the Netlify site's environment variables (never commit t
 3. Test with a small PDF and DOCX, an invalid file type, a file just over 10 MB, an image-only/scanned PDF, an empty-text file, and a simulated AI-provider error.
 4. Confirm the file disappears from the private Supabase bucket after successful and failed audits, and that the scheduled cleanup function is listed and active.
 5. Confirm rate limits work from the deployed site and that secret values never appear in browser source or logs.
-6. Only then set `THESIS_AUDIT_ENABLED=true`. If Turnstile is not configured or cannot be verified, the audit upload remains disabled.
+6. The service activates automatically when all required server-side credentials are present and `THESIS_AUDIT_DISABLED` is not `true`. Test successful and failed uploads, deletion, and rate limits before advertising the tool. If setup is incomplete, the upload endpoint reports the names of missing environment variables (never their values).
 
 ## Privacy, cost and security before launch
 
