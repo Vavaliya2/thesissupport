@@ -3,12 +3,33 @@ import { createClient } from '@supabase/supabase-js';
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
+function isLegacyServiceRoleKey(key) {
+  if (typeof key !== 'string') return false;
+  const parts = key.split('.');
+  if (parts.length !== 3) return false;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+    return payload.role === 'service_role';
+  } catch {
+    return false;
+  }
+}
+
+function isServerAdminKey(key) {
+  return typeof key === 'string' && (key.startsWith('sb_secret_') || isLegacyServiceRoleKey(key));
+}
+
+function getServerAdminKey() {
+  // Prefer a valid modern secret key; otherwise accept a valid legacy service_role JWT.
+  // Never let an unrelated/publishable value shadow a valid server-side key in the other variable.
+  return [process.env.SUPABASE_SECRET_KEY, process.env.SUPABASE_SERVICE_ROLE_KEY].find(isServerAdminKey) || null;
+}
+
 export function getSupabase() {
   const url = process.env.SUPABASE_URL;
-  // Prefer the current Supabase secret API key. The legacy service_role JWT is also supported.
-  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const key = getServerAdminKey();
   const bucket = process.env.SUPABASE_BUCKET || 'thesis-audits';
-  if (!url || !key || key.startsWith('sb_publishable_')) {
+  if (!url || !key) {
     throw new Error('Private storage needs a Supabase server-side secret key, not a publishable key.');
   }
   return { supabase: createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }), url, bucket };
@@ -87,11 +108,11 @@ const REQUIRED_AUDIT_ENV = [
 
 export function auditConfigurationIssues() {
   const missing = REQUIRED_AUDIT_ENV.filter(name => !process.env[name]);
-  const adminKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!adminKey) {
-    missing.push('SUPABASE_SECRET_KEY (or legacy SUPABASE_SERVICE_ROLE_KEY)');
-  } else if (adminKey.startsWith('sb_publishable_')) {
-    missing.push('SUPABASE_SECRET_KEY (the configured admin key is a publishable key)');
+  if (!getServerAdminKey()) {
+    const anyKeyConfigured = Boolean(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY);
+    missing.push(anyKeyConfigured
+      ? 'a valid Supabase server-side secret key (SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY); publishable keys are not accepted'
+      : 'SUPABASE_SECRET_KEY (or legacy SUPABASE_SERVICE_ROLE_KEY)');
   }
   if (process.env.THESIS_AUDIT_DISABLED === 'true') {
     missing.unshift('THESIS_AUDIT_DISABLED=true (service paused)');
