@@ -37,8 +37,7 @@ The audit still needs a Cloudflare Turnstile public site key. Create a Turnstile
 
 The project has already been created in the Stockholm/EU region.
 
-- Project reference: `pnqnfqitwjshvchlhver`
-- Project URL: `https://pnqnfqitwjshvchlhver.supabase.co`
+- Project reference and URL: retrieve these from Supabase Dashboard → Project Settings → API; configure the URL in Netlify as `SUPABASE_URL`.
 - Private Storage bucket: `thesis-audits`
 - Bucket limit: 10 MB per file
 - Allowed MIME types: `application/pdf` and `application/vnd.openxmlformats-officedocument.wordprocessingml.document`
@@ -59,8 +58,8 @@ Set the following under the Netlify site's environment variables (never commit t
 - `THESIS_AUDIT_ENABLED` = `false` initially; change to `true` only after storage, Turnstile, secrets, test uploads, deletion, and rate limits are verified
 - `OPENAI_API_KEY` = your server-side API key
 - `OPENAI_MODEL` = `gpt-5.4-mini` (optional; can be changed to a currently supported model)
-- `SUPABASE_URL` = `https://pnqnfqitwjshvchlhver.supabase.co`
-- `SUPABASE_ANON_KEY` = `sb_publishable_9LN4pMY6FPbMo_RYmR3LAA_C6DAPDw9` (this is a public publishable key, not a secret; used only as the API key for the signed upload)
+- `SUPABASE_URL` = the project URL copied from Supabase Dashboard → Project Settings → API (set in Netlify only; do not put concrete environment values in this README)
+- `SUPABASE_ANON_KEY` = the project's publishable key from Supabase Dashboard → Project Settings → API Keys (configure in Netlify; omit the concrete value from repository documentation)
 - `SUPABASE_SERVICE_ROLE_KEY` = the project's server-side secret/service-role key from Supabase → Project Settings → API Keys (server-side only; never put this in `site-config.js`, HTML, a public repository, or ChatGPT)
 - `SUPABASE_BUCKET` = `thesis-audits` (optional if using the default)
 - `AUDIT_RATE_SALT` = a long random secret used only to hash rate-limit identifiers
