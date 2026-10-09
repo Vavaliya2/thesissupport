@@ -1,8 +1,8 @@
-import { getSupabase } from './lib/security.mjs';
+import { getSupabase, auditEnabled } from './lib/security.mjs';
 
 // Schedule is configured in netlify.toml. It removes abandoned uploads that were never audited.
 export const handler = async () => {
-  if (process.env.THESIS_AUDIT_ENABLED !== 'true') return { statusCode: 200, body: 'Audit service disabled; no cleanup needed.' };
+  if (!auditEnabled()) return { statusCode: 200, body: 'Audit service not configured or paused; no cleanup run.' };
   try {
     const { supabase, bucket } = getSupabase();
     const cutoff = Date.now() - 24 * 60 * 60 * 1000;
