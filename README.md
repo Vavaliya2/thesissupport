@@ -60,7 +60,7 @@ Set the following under the Netlify site's environment variables (never commit t
 - `OPENAI_MODEL` = `gpt-5.4-mini` (optional; can be changed to a currently supported model)
 - `SUPABASE_URL` = the project URL copied from Supabase Dashboard → Project Settings → API (set in Netlify only; do not put concrete environment values in this README)
 - `SUPABASE_ANON_KEY` = the project's publishable key from Supabase Dashboard → Project Settings → API Keys (configure in Netlify; omit the concrete value from repository documentation)
-- `SUPABASE_SERVICE_ROLE_KEY` = the project's server-side secret/service-role key from Supabase → Project Settings → API Keys (server-side only; never put this in `site-config.js`, HTML, a public repository, or ChatGPT)
+- `SUPABASE_SECRET_KEY` = the project's server-side secret API key (`sb_secret_...`) from Supabase Dashboard → Project Settings → API Keys. This is the preferred setting. Alternatively, `SUPABASE_SERVICE_ROLE_KEY` may contain the legacy service_role JWT. Never use a publishable (`sb_publishable_...`) key for either server-side variable, and never put a secret in `site-config.js`, HTML, a public repository, or ChatGPT.
 - `SUPABASE_BUCKET` = `thesis-audits` (optional if using the default)
 - `AUDIT_RATE_SALT` = a long random secret used only to hash rate-limit identifiers
 - `TURNSTILE_SECRET_KEY` = the Turnstile secret key corresponding to the public site key in `site-config.js`
