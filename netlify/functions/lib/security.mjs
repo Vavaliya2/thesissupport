@@ -5,9 +5,12 @@ export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 export function getSupabase() {
   const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  // Prefer the current Supabase secret API key. The legacy service_role JWT is also supported.
+  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   const bucket = process.env.SUPABASE_BUCKET || 'thesis-audits';
-  if (!url || !key) throw new Error('The private storage service is not configured.');
+  if (!url || !key || key.startsWith('sb_publishable_')) {
+    throw new Error('Private storage needs a Supabase server-side secret key, not a publishable key.');
+  }
   return { supabase: createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }), url, bucket };
 }
 
@@ -77,7 +80,6 @@ export async function verifyTurnstile(token, event) {
 const REQUIRED_AUDIT_ENV = [
   'OPENAI_API_KEY',
   'SUPABASE_URL',
-  'SUPABASE_SERVICE_ROLE_KEY',
   'SUPABASE_ANON_KEY',
   'AUDIT_RATE_SALT',
   'TURNSTILE_SECRET_KEY'
@@ -85,6 +87,12 @@ const REQUIRED_AUDIT_ENV = [
 
 export function auditConfigurationIssues() {
   const missing = REQUIRED_AUDIT_ENV.filter(name => !process.env[name]);
+  const adminKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!adminKey) {
+    missing.push('SUPABASE_SECRET_KEY (or legacy SUPABASE_SERVICE_ROLE_KEY)');
+  } else if (adminKey.startsWith('sb_publishable_')) {
+    missing.push('SUPABASE_SECRET_KEY (the configured admin key is a publishable key)');
+  }
   if (process.env.THESIS_AUDIT_DISABLED === 'true') {
     missing.unshift('THESIS_AUDIT_DISABLED=true (service paused)');
   }
