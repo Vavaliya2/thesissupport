@@ -1,5 +1,4 @@
 import { getSupabase, json, assertSameOrigin, claimAuditSlot, auditEnabled, auditConfigurationIssues, MAX_FILE_BYTES } from './lib/security.mjs';
-import { extractDocument, runMechanicalChecks, selectAIExcerpts } from './lib/audit-engine.mjs';
 
 const PROFILES = new Set(['isma', 'rai', 'rtu-fcsite', 'turiba-business', 'turiba-healthcare', 'turiba-law', 'turiba-general', 'other']);
 const LEVELS = new Set(['master', 'bachelor', 'professional-bachelor', 'qualification', 'study-year-1', 'study-year-2-3', 'other']);
@@ -40,7 +39,7 @@ function parseJson(text) {
   }
 }
 
-async function getAIReview(audit, profile) {
+async function getAIReview(audit, profile, selectAIExcerpts) {
   const { opening, conclusion } = selectAIExcerpts(audit);
   const checkSummary = audit.checks.map(c => `${c.title}: ${c.status.toUpperCase()} — ${c.detail}`).join('\n');
   const userText = `METADATA\nFile type: ${audit.metadata.fileType}\nInstitution profile: ${audit.metadata.profileLabel || profile}\nProfile notes: ${audit.metadata.profileNotes || 'General checks only.'}\nStudy level: ${audit.metadata.studyLevel}\nWords detected: ${audit.metadata.wordCount}\nMain text words (estimated section): ${audit.metadata.mainTextWords}\n\nMECHANICAL CHECKS (may include heuristic warnings)\n${checkSummary}\n\nOPENING SECTION EXCERPT\n${opening}\n\nCONCLUSION SECTION EXCERPT (if found)\n${conclusion}`;
@@ -131,6 +130,8 @@ export const handler = async (event) => {
     if (downloadError || !fileBlob) return json(400, { error: 'The uploaded file could not be retrieved. It may have expired; please upload again.', stage });
     if (fileBlob.size > MAX_FILE_BYTES) throw new Error('The file is larger than 10 MB.');
     const extension = path.toLowerCase().endsWith('.pdf') ? 'pdf' : 'docx';
+    stage = 'loading document-processing libraries';
+    const { extractDocument, runMechanicalChecks, selectAIExcerpts } = await import('./lib/audit-engine.mjs');
     stage = `extracting ${extension.toUpperCase()} text`;
     const buffer = Buffer.from(await fileBlob.arrayBuffer());
     const extracted = await extractDocument(buffer, extension);
@@ -138,7 +139,7 @@ export const handler = async (event) => {
     stage = 'running mechanical document checks';
     const audit = runMechanicalChecks(extracted, profile, level);
     stage = 'generating AI review';
-    const aiReview = await getAIReview(audit, profile);
+    const aiReview = await getAIReview(audit, profile, selectAIExcerpts);
     stage = 'returning report';
     return json(200, { report: { checks: audit.checks, metadata: audit.metadata, aiReview } });
   } catch (err) {
