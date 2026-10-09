@@ -1,0 +1,85 @@
+import { createHash, createHmac } from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
+
+export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+
+export function getSupabase() {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const bucket = process.env.SUPABASE_BUCKET || 'thesis-audits';
+  if (!url || !key) throw new Error('The private storage service is not configured.');
+  return { supabase: createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }), url, bucket };
+}
+
+export function json(statusCode, payload) {
+  return { statusCode, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }, body: JSON.stringify(payload) };
+}
+
+export function assertSameOrigin(event) {
+  const origin = event.headers?.origin;
+  const host = event.headers?.host;
+  // CLI previews and scheduled requests may omit Origin; browser submissions should be same-origin.
+  if (!origin) return;
+  try {
+    if (new URL(origin).host !== host) throw new Error('This endpoint only accepts requests from this website.');
+  } catch (error) {
+    if (error.message === 'This endpoint only accepts requests from this website.') throw error;
+    throw new Error('The request origin could not be validated.');
+  }
+}
+
+export async function claimAuditSlot(supabase, event, purpose, limit) {
+  const salt = process.env.AUDIT_RATE_SALT;
+  if (!salt) throw new Error('Rate-limit protection is not configured.');
+  const forwarded = event.headers?.['x-nf-client-connection-ip'] || event.headers?.['x-forwarded-for'] || '';
+  const ip = String(forwarded).split(',')[0].trim() || 'unknown-client';
+  const keyHash = createHmac('sha256', salt).update(`${purpose}:${ip}`).digest('hex');
+  const { data, error } = await supabase.rpc('claim_audit_slot', {
+    p_key_hash: keyHash,
+    p_limit: limit,
+    p_window_seconds: 86400
+  });
+  if (error) throw new Error('Rate-limit protection could not be checked. Please try again later.');
+  if (data !== true) throw new Error('Daily audit limit reached from this connection. Please try again tomorrow or contact us for help.');
+}
+
+export async function verifyTurnstile(token, event) {
+  const secret = process.env.TURNSTILE_SECRET_KEY;
+  if (!secret) throw new Error('Anti-abuse verification is not configured.');
+  if (typeof token !== 'string' || token.length < 10 || token.length > 4096) {
+    throw new Error('Complete the security check and try again.');
+  }
+  const form = new URLSearchParams({ secret, response: token });
+  const remoteIp = String(event.headers?.['x-nf-client-connection-ip'] || '').trim();
+  if (remoteIp) form.set('remoteip', remoteIp);
+  let response;
+  try {
+    response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: form,
+      signal: AbortSignal.timeout(5000)
+    });
+  } catch {
+    throw new Error('The security check could not be verified. Please try again.');
+  }
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.success) throw new Error('The security check expired or could not be verified. Please try again.');
+  const expectedHost = String(event.headers?.host || '').split(':')[0].toLowerCase();
+  if (expectedHost && result.hostname && String(result.hostname).toLowerCase() !== expectedHost) {
+    throw new Error('The security check was issued for a different website. Please reload and try again.');
+  }
+  if (result.action && result.action !== 'thesis_audit_upload') {
+    throw new Error('The security check could not be verified for this action. Please try again.');
+  }
+}
+
+export function auditEnabled() {
+  return process.env.THESIS_AUDIT_ENABLED === 'true' && Boolean(process.env.OPENAI_API_KEY && process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.SUPABASE_ANON_KEY && process.env.AUDIT_RATE_SALT && process.env.TURNSTILE_SECRET_KEY);
+}
+
+export function getClientIpFingerprint(event) {
+  const salt = process.env.AUDIT_RATE_SALT || 'unset';
+  const ip = String(event.headers?.['x-nf-client-connection-ip'] || event.headers?.['x-forwarded-for'] || 'unknown').split(',')[0].trim();
+  return createHash('sha256').update(`${salt}:${ip}`).digest('hex').slice(0, 16);
+}

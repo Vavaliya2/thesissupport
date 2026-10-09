@@ -1,0 +1,13 @@
+{
+  "name": "thesis-support-riga",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "check": "node --check netlify/functions/create-audit-upload.mjs && node --check netlify/functions/run-thesis-audit.mjs && node --check netlify/functions/lib/audit-engine.mjs && node --check netlify/functions/lib/security.mjs && node --check netlify/functions/cleanup-expired-audits.mjs" },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.57.0",
+    "jszip": "^3.10.1",
+    "mammoth": "^1.9.0",
+    "pdf-parse": "^2.4.5"
+  }
+}

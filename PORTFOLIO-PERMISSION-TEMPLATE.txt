@@ -1,0 +1,24 @@
+PORTFOLIO SAMPLE PERMISSION REQUEST
+
+Subject: Permission to display an anonymised thesis excerpt in a professional portfolio
+
+Hello [Name],
+
+I would like to request your written permission to display one small, anonymised excerpt from your submitted thesis on the Thesis Support Riga website. The purpose is to show prospective clients an example of an academic document layout, survey-results chart, or research-framework presentation.
+
+The proposed excerpt is: [briefly identify the page/figure/table]. Before displaying it, I will remove the cover page and any visible personal identifiers, such as your name, student number, signatures, and contact details. The excerpt will be cropped and displayed as an example of document presentation. It will not be presented as a complete thesis, used to identify you, or described as work authored by Thesis Support Riga unless that description is accurate.
+
+Please note that the excerpt may still contain research text, company names, figures, or other details that could make the work recognisable. Please only approve it if you are comfortable with the specific excerpt being visible to the public on the website. Your decision will not affect any completed service.
+
+Please reply with one of the following:
+
+[ ] I give permission for the specific anonymised excerpt described above to be displayed on the Thesis Support Riga website.
+[ ] I do not give permission.
+
+Name (optional): [Name]
+Date: [Date]
+
+You can ask for the excerpt to be removed from future display by contacting [business email].
+
+Thank you,
+[Your name / Thesis Support Riga]

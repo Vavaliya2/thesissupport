@@ -1,0 +1,12 @@
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# Deploy through a Git-connected Netlify project or Netlify CLI so functions and dependencies build.
+# A drag-and-drop static-only deploy will not activate the upload/audit backend.
+
+[functions."cleanup-expired-audits"]
+  schedule = "0 3 * * *"

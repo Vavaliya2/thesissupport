@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173b35">
+  <meta name="description" content="Privacy notice for Thesis Support Riga quote requests and preliminary AI thesis audits.">
+  <title>Privacy notice — Thesis Support Riga</title>
+  <style>
+    :root{--forest:#173b35;--ink:#1a2926;--muted:#63716c;--paper:#f8f7f2;--line:#dfe5dc;--accent:#d2a85b}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.75}.top{background:var(--forest);color:#fff;padding:17px 0}.wrap{width:min(820px,calc(100% - 36px));margin:auto}.brand{color:#fff;text-decoration:none;font-weight:800}.panel{background:#fff;border:1px solid var(--line);border-radius:18px;margin:38px auto;padding:clamp(24px,5vw,48px);box-shadow:0 12px 34px rgba(23,59,53,.05)}.eyebrow{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#8c6b30}h1,h2{font-family:Georgia,"Times New Roman",serif;color:var(--forest);font-weight:500;line-height:1.16;letter-spacing:-.03em}h1{font-size:clamp(2.4rem,7vw,3.7rem);margin:12px 0}h2{font-size:1.45rem;margin:30px 0 8px}p,li{color:#53635a;font-size:.91rem}li{margin:6px 0}.notice{border-left:4px solid var(--accent);background:#f8f2e5;padding:14px 16px;border-radius:0 9px 9px 0;color:#68552f;font-size:.85rem;margin:21px 0}.back{display:inline-flex;color:var(--forest);font-weight:750;text-decoration:none;border:1px solid #cfdbcf;border-radius:999px;padding:10px 15px;margin-top:15px}.small{font-size:.78rem;color:#78847a}.footer{padding:0 0 34px;color:#77847a;font-size:.78rem}
+  </style>
+</head>
+<body>
+  <header class="top"><div class="wrap"><a class="brand" href="index.html">Thesis Support Riga</a></div></header>
+  <main class="wrap panel">
+    <div class="eyebrow">Privacy · Enquiries and thesis audit</div>
+    <h1>Privacy notice</h1>
+    <p><strong>Draft for the website owner to complete before publication.</strong> This page is a practical template, not legal advice. Replace the bracketed fields, check the hosting settings, and confirm the wording fits how the service actually operates.</p>
+    <div class="notice">Owner action required: add the real legal/business name and actual enquiry-retention period, confirm the provider settings, and enter the last-updated date. Do not publish this page with unfinished bracketed fields.</div>
+
+    <h2>1. Who is responsible for your information?</h2>
+    <p>The controller is <strong>[insert legal name or registered business name]</strong>, based in Riga, Latvia. Privacy enquiries: <strong>wallywest712@gmail.com</strong>.</p>
+
+    <h2>2. What information may be collected?</h2>
+    <p>A quote request may collect your name, email address, institution, study level, requested service, target deadline, approximate document length, and project description. The thesis audit collects the uploaded PDF/DOCX file, selected programme profile, study level, technical upload information, a one-time Cloudflare Turnstile security token, and a hashed connection identifier used for rate-limiting. Cloudflare Turnstile may process technical/browser data and the connection IP to assess whether a visitor is automated. The audit does not ask for your name or email address.</p>
+    <p>Do not upload documents containing identifiable research-participant records, special-category personal data, trade secrets, or confidential/client material unless you are authorised to share it for this purpose. Remove student numbers, names and other identifiers where practical. Do not use this service for work covered by an NDA unless you have permission.</p>
+
+    <h2>3. Why is the information used?</h2>
+    <p>The information is used to review your enquiry, assess the requested service, reply to you, prepare a quote, and—if you decide to proceed—communicate about the agreed service. It is not intended to be used to sell personal details or for unrelated marketing.</p>
+
+    <h2>4. Hosting, temporary file storage and AI processing</h2>
+    <p>The website is designed for deployment on Netlify. Quote form submissions may be processed and stored by Netlify Forms. For the optional thesis audit, the uploaded file is transferred to a private Supabase Storage bucket using a short-lived upload URL. The backend extracts text, runs document checks, sends only selected text excerpts (the opening section and available conclusion excerpt, plus check results) to the configured AI API provider to generate the review, and returns the report to the browser. The complete uploaded file is not intentionally sent to the AI provider.</p>
+    <p>The application is designed to delete the uploaded file after the audit finishes, including most failed processing attempts. Abandoned uploads are scheduled for deletion once they are older than 24 hours; because cleanup runs daily, an interrupted upload may remain for roughly 24–48 hours. The report is displayed in your browser and is not intentionally saved as a client record by the audit application. Technical hosting, security, and abuse-prevention logs may still exist under provider policies.</p>
+    <p>The OpenAI API is the default AI provider configured in this package. OpenAI states that API data is not used to train or improve models by default, but abuse-monitoring logs may retain customer content for up to 30 days unless different approved data-retention controls apply. See <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener">OpenAI API data controls</a>. The site owner must verify current provider terms, account settings, processing locations, and any required data-processing agreements before enabling audits. Cloudflare Turnstile is also used for anti-abuse verification; see <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare's privacy policy</a>.</p>
+
+    <h2>5. How long is information kept?</h2>
+    <p>Uploaded audit files are intended to be deleted after processing; files left behind by interrupted uploads are intended to be deleted by a daily cleanup task once they are older than 24 hours, so an interrupted upload may remain for roughly 24–48 hours. A hashed rate-limit record may be retained for up to 90 days for abuse prevention, subject to the configured cleanup task. AI-provider abuse-monitoring retention may differ, as described above. Quote enquiries and client records are kept for <strong>[insert the actual retention period and legal/accounting record rules]</strong>. The owner must confirm that these settings match the deployed system before launch.</p>
+
+    <h2>6. Access, correction and deletion</h2>
+    <p>You may contact the controller using the business email above to ask about your personal information or request correction or deletion where applicable. Depending on the circumstances, data protection law may also give you rights to access, restrict or object to certain processing, and to complain to the competent supervisory authority.</p>
+
+    <h2>7. Security and sharing</h2>
+    <p>Audit files are intended to be stored in a non-public bucket and accessed by the backend only through server-side credentials. The backend has file-size/type checks and daily rate limits. No website can guarantee zero risk; do not upload a thesis if your university, client, supervisor, research participants or confidentiality agreement prohibits this processing. Information may be processed by Netlify, Supabase and the configured AI API provider to operate the audit service.</p>
+
+    <h2>8. Your choices and rights</h2>
+    <p>You can choose not to use the upload audit and instead request general guidance without sharing your thesis file. Depending on the applicable law and circumstances, you may have rights to access, correct, erase, restrict or object to processing, and to complain to the competent supervisory authority. Contact the controller using the contact details above.</p>
+
+    <h2>9. Changes to this notice</h2>
+    <p>This notice must be updated if the service, hosting, AI provider, data locations, or retention settings change. <strong>Last updated: [insert date].</strong> This template is not legal advice. Have the final wording reviewed against the actual deployed configuration.</p>
+
+    <a class="back" href="index.html">← Back to the website</a>
+  </main>
+  <div class="wrap footer">Thesis Support Riga · Privacy notice template requires owner review before launch.</div>
+</body>
+</html>

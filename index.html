@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173b35">
+  <meta name="description" content="Riga-based academic support for thesis planning, editing, formatting, survey analysis and defence preparation. Your research stays your own.">
+  <title>Thesis Support Riga — Clearer Research. Stronger Defences.</title>
+  <style>
+    :root {
+      --forest: #173b35;
+      --forest-2: #244e45;
+      --ink: #1a2926;
+      --muted: #63716c;
+      --paper: #f8f7f2;
+      --white: #ffffff;
+      --line: #dfe5dc;
+      --accent: #d2a85b;
+      --accent-soft: #f2e7d0;
+      --mint: #e9f0e8;
+      --shadow: 0 18px 50px rgba(23, 59, 53, .10);
+      --radius: 18px;
+      --max: 1160px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    button, input, select, textarea { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    .skip-link { position: absolute; left: 12px; top: -60px; z-index: 100; padding: 10px 14px; background: #fff; color: var(--forest); border-radius: 8px; }
+    .skip-link:focus { top: 12px; }
+    .container { width: min(var(--max), calc(100% - 44px)); margin-inline: auto; }
+    .topbar { background: var(--forest); color: #eef4ed; font-size: .8rem; letter-spacing: .04em; }
+    .topbar-inner { min-height: 36px; display: flex; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+    .topbar-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; }
+    .header { position: sticky; top: 0; z-index: 50; background: rgba(248,247,242,.94); backdrop-filter: blur(16px); border-bottom: 1px solid rgba(223,229,220,.85); }
+    .nav { display: flex; align-items: center; justify-content: space-between; min-height: 76px; gap: 20px; }
+    .brand { text-decoration: none; display: inline-flex; align-items: center; gap: 11px; min-width: max-content; }
+    .brand-mark { display: grid; place-items: center; width: 39px; height: 39px; border-radius: 12px; background: var(--forest); color: #fff; font-family: Georgia, serif; font-size: 1.05rem; letter-spacing: -.08em; }
+    .brand-name { display: block; font-size: .91rem; font-weight: 800; line-height: 1.1; letter-spacing: -.025em; }
+    .brand-sub { display: block; font-size: .67rem; color: var(--muted); margin-top: 4px; letter-spacing: .13em; text-transform: uppercase; }
+    .nav-links { display: flex; align-items: center; gap: clamp(16px, 2.5vw, 30px); }
+    .nav-links a { font-size: .87rem; color: #46554f; text-decoration: none; font-weight: 650; transition: color .18s ease; }
+    .nav-links a:hover { color: var(--forest); }
+    .nav-links .nav-cta { background: var(--forest); color: #fff; padding: 11px 17px; border-radius: 999px; }
+    .nav-links .nav-cta:hover { background: var(--forest-2); color: #fff; }
+    .menu-toggle { display: none; border: 1px solid var(--line); background: white; color: var(--forest); padding: 9px 12px; border-radius: 10px; cursor: pointer; }
+    .hero { padding: 80px 0 72px; overflow: hidden; }
+    .hero-grid { display: grid; grid-template-columns: minmax(0,1.05fr) minmax(350px,.95fr); align-items: center; gap: clamp(38px, 7vw, 88px); }
+    .eyebrow { display: flex; align-items: center; gap: 10px; color: var(--forest-2); font-size: .76rem; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+    .eyebrow::before { content: ""; width: 28px; height: 2px; background: var(--accent); }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin: 21px 0 21px; max-width: 720px; font-family: Georgia, "Times New Roman", serif; font-weight: 500; font-size: clamp(3.05rem, 5.7vw, 5.3rem); letter-spacing: -.062em; line-height: .99; color: var(--forest); }
+    h1 em { color: #9a7536; font-weight: 400; }
+    .hero-copy { max-width: 570px; color: #586760; font-size: clamp(1rem,1.4vw,1.12rem); line-height: 1.8; }
+    .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 29px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 49px; padding: 0 21px; border-radius: 999px; border: 1px solid transparent; text-decoration: none; cursor: pointer; font-size: .91rem; font-weight: 750; transition: transform .18s ease, background .18s ease, border-color .18s ease; }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary { background: var(--forest); color: #fff; box-shadow: 0 9px 24px rgba(23,59,53,.15); }
+    .btn-primary:hover { background: var(--forest-2); }
+    .btn-secondary { color: var(--forest); background: transparent; border-color: #cfd8d0; }
+    .btn-secondary:hover { background: white; border-color: #aebdb2; }
+    .arrow { font-size: 1.15rem; line-height: 1; }
+    .hero-note { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: .82rem; margin-top: 22px; }
+    .check-circle { width: 19px; height: 19px; background: var(--mint); color: var(--forest); border-radius: 50%; display: grid; place-items: center; font-size: .7rem; font-weight: 900; flex-shrink: 0; }
+    .hero-art { position: relative; min-height: 445px; display: flex; align-items: center; justify-content: center; }
+    .art-orb { position: absolute; width: 385px; height: 385px; border-radius: 50%; background: #e8eddf; right: 2%; top: 5%; }
+    .art-orb::after { content: ""; position: absolute; inset: 26px; border: 1px solid #d1dccd; border-radius: 50%; }
+    .paper-stack { position: relative; z-index: 1; width: min(390px, 100%); transform: rotate(2deg); }
+    .paper-back { position: absolute; inset: 20px -13px -13px 20px; border-radius: 16px; background: #d6e0d3; border: 1px solid #c9d6c5; transform: rotate(4deg); }
+    .paper { position: relative; background: #fffefa; border: 1px solid #e4e5dc; border-radius: 16px; padding: 27px 29px 25px; box-shadow: var(--shadow); }
+    .paper-top { display: flex; justify-content: space-between; gap: 14px; align-items: center; padding-bottom: 17px; border-bottom: 1px solid #e4e8df; }
+    .paper-brand { font-size: .65rem; font-weight: 850; letter-spacing: .15em; color: #5b7765; text-transform: uppercase; }
+    .paper-chip { font-size: .63rem; border: 1px solid #d9e2d6; border-radius: 999px; padding: 5px 9px; color: #557261; background: #f1f5ee; font-weight: 750; }
+    .paper h3 { font-family: Georgia, serif; font-size: 1.65rem; line-height: 1.15; letter-spacing: -.04em; color: var(--forest); margin: 20px 0 8px; font-weight: 500; }
+    .paper-sub { color: #748078; font-size: .76rem; }
+    .paper-rule { height: 5px; background: #e8ece5; border-radius: 5px; margin-top: 15px; }
+    .paper-rule.w90 { width: 90%; }.paper-rule.w77 { width: 77%; }.paper-rule.w60 { width: 60%; }
+    .paper-section { display: flex; gap: 13px; align-items: flex-start; margin-top: 23px; }
+    .paper-icon { flex: 0 0 34px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: var(--accent-soft); color: #866326; font-size: 1rem; font-weight: 800; }
+    .paper-section strong { display: block; color: var(--forest); font-size: .82rem; margin: 0 0 2px; }
+    .paper-section span { display: block; color: #728078; font-size: .71rem; }
+    .paper-bottom { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #e4e8df; padding-top: 17px; margin-top: 23px; }
+    .paper-bottom small { color: #718078; font-size: .68rem; }
+    .mini-stamp { width: 45px; height: 45px; border-radius: 50%; border: 1px solid #d2b46f; color: #9a7536; font-family: Georgia, serif; display: grid; place-items: center; font-size: .72rem; text-align: center; line-height: 1.05; transform: rotate(-10deg); }
+    .floating-note { position: absolute; z-index: 3; right: -7px; bottom: 43px; background: #fff; border: 1px solid var(--line); padding: 14px 16px; border-radius: 14px; display: flex; gap: 11px; align-items: center; box-shadow: 0 12px 34px rgba(23,59,53,.10); transform: rotate(-2deg); }
+    .floating-note .note-icon { background: var(--forest); color: #fff; border-radius: 11px; width: 37px; height: 37px; display: grid; place-items: center; font-size: 1rem; }
+    .floating-note strong { display: block; font-size: .78rem; color: var(--forest); }
+    .floating-note span { display: block; color: var(--muted); font-size: .68rem; }
+    .trust-strip { background: #eeefe7; border-block: 1px solid #e1e5da; }
+    .trust-grid { min-height: 90px; display: grid; grid-template-columns: repeat(4,1fr); align-items: center; gap: 18px; }
+    .trust-item { display: flex; gap: 10px; align-items: center; color: #4f6258; font-size: .83rem; font-weight: 700; }
+    .trust-icon { color: #987336; font-size: 1.15rem; flex-shrink: 0; }
+    section.content-section { padding: 92px 0; }
+    .section-heading { max-width: 700px; margin-bottom: 37px; }
+    .section-heading.center { text-align: center; margin-inline: auto; }
+    .section-heading.center .eyebrow { justify-content: center; }
+    h2 { font-family: Georgia, "Times New Roman", serif; color: var(--forest); font-size: clamp(2.2rem, 4vw, 3.5rem); line-height: 1.05; letter-spacing: -.05em; font-weight: 500; margin: 15px 0 15px; }
+    .section-intro { color: var(--muted); font-size: 1rem; max-width: 620px; line-height: 1.8; margin-bottom: 0; }
+    .service-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .service-card { background: #fff; padding: 27px; border: 1px solid var(--line); border-radius: var(--radius); min-height: 286px; display: flex; flex-direction: column; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+    .service-card:hover { transform: translateY(-4px); box-shadow: 0 14px 32px rgba(23,59,53,.07); border-color: #cbd8cc; }
+    .service-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .service-icon { width: 43px; height: 43px; display: grid; place-items: center; background: #edf2e9; color: var(--forest); border-radius: 13px; font-size: 1.2rem; font-weight: 750; }
+    .service-number { color: #a5b1a7; font-family: Georgia, serif; font-size: 1rem; }
+    .service-card h3 { font-size: 1.05rem; letter-spacing: -.02em; margin: 22px 0 8px; color: var(--forest); }
+    .service-card p { color: var(--muted); font-size: .87rem; line-height: 1.7; margin-bottom: 19px; }
+    .service-price-row { margin-top: auto; padding-top: 15px; border-top: 1px solid #edf0e9; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .price-label { display: block; font-size: .68rem; color: #7d8980; }
+    .price { color: var(--forest); font-weight: 850; font-size: 1rem; letter-spacing: -.02em; }
+    .text-link { color: #89682d; text-decoration: none; font-weight: 800; font-size: .8rem; white-space: nowrap; }
+    .text-link:hover { text-decoration: underline; }
+    .pricing-note { display: flex; gap: 13px; align-items: flex-start; margin-top: 22px; padding: 17px 19px; background: #f1eadb; border-radius: 12px; color: #655b47; font-size: .84rem; }
+    .pricing-note strong { color: #514631; }
+    .approach-section { background: var(--forest); color: #f5f6f0; }
+    .approach-section h2 { color: #fff; }
+    .approach-section .eyebrow { color: #d8dfd3; }
+    .approach-section .section-intro { color: #c2d0c4; }
+    .approach-grid { display: grid; grid-template-columns: .86fr 1.14fr; gap: clamp(40px, 7vw, 100px); align-items: start; }
+    .approach-aside { padding-top: 13px; }
+    .promise { padding: 22px 0; border-top: 1px solid rgba(225,237,223,.19); display: grid; grid-template-columns: 42px 1fr; gap: 16px; }
+    .promise:last-child { border-bottom: 1px solid rgba(225,237,223,.19); }
+    .promise-num { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(219,232,216,.4); color: var(--accent); font-family: Georgia, serif; }
+    .promise h3 { margin: 2px 0 5px; color: #fff; font-size: .99rem; }
+    .promise p { margin: 0; color: #c1cec3; font-size: .85rem; line-height: 1.75; }
+    .ethics-note { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); border-radius: 15px; padding: 22px; margin-top: 24px; }
+    .ethics-note strong { display: flex; gap: 10px; align-items: center; font-size: .92rem; }
+    .ethics-note p { margin: 9px 0 0; color: #c8d3c8; font-size: .84rem; }
+    .portfolio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .case-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; overflow: hidden; }
+    .case-kicker { color: #8c6b30; letter-spacing: .13em; font-size: .7rem; text-transform: uppercase; font-weight: 850; }
+    .case-card h3 { margin: 13px 0 8px; color: var(--forest); font-family: Georgia, serif; font-size: 1.65rem; font-weight: 500; letter-spacing: -.035em; line-height: 1.15; }
+    .case-card p { color: var(--muted); font-size: .88rem; line-height: 1.75; margin-bottom: 20px; }
+    .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin: 22px 0; }
+    .stat { background: #f1f4ee; border-radius: 10px; padding: 13px 12px; }
+    .stat strong { display: block; color: var(--forest); font-size: 1.22rem; font-family: Georgia, serif; font-weight: 600; letter-spacing: -.03em; }
+    .stat span { color: #758177; display: block; margin-top: 2px; font-size: .68rem; line-height: 1.4; }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 7px; }
+    .tag { border: 1px solid #dfe6dc; color: #586b5d; border-radius: 999px; padding: 5px 10px; font-size: .71rem; font-weight: 700; }
+    .portfolio-footnote { font-size: .78rem; color: #7a857d; margin-top: 18px; }
+    .process-section { background: #eeefe7; }
+    .process-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 18px; counter-reset: process; }
+    .process-step { position: relative; padding: 25px 20px; background: rgba(255,255,255,.72); border: 1px solid #e0e5da; border-radius: 15px; counter-increment: process; }
+    .process-step::before { content: "0" counter(process); display: block; font-family: Georgia, serif; font-size: 1.2rem; color: #9a7536; margin-bottom: 27px; }
+    .process-step h3 { color: var(--forest); font-size: .98rem; margin-bottom: 7px; }
+    .process-step p { color: var(--muted); font-size: .82rem; line-height: 1.7; margin: 0; }
+    .payment-strip { display: flex; align-items: center; justify-content: space-between; gap: 22px; margin-top: 23px; border-radius: 14px; border: 1px solid #d9e2d5; padding: 19px 22px; background: #e4ebdf; }
+    .payment-strip strong { color: var(--forest); display: block; }
+    .payment-strip span { font-size: .83rem; color: #627366; }
+    .payment-big { white-space: nowrap; font-family: Georgia, serif; font-size: 1.7rem; color: var(--forest); letter-spacing: -.04em; }
+    .faq-list { border-top: 1px solid var(--line); }
+    details.faq { border-bottom: 1px solid var(--line); }
+    details.faq summary { position: relative; list-style: none; cursor: pointer; padding: 22px 45px 22px 0; font-weight: 750; color: var(--forest); }
+    details.faq summary::-webkit-details-marker { display: none; }
+    details.faq summary::after { content: "+"; position: absolute; right: 4px; top: 17px; color: #977237; font-size: 1.5rem; font-weight: 400; }
+    details.faq[open] summary::after { content: "−"; }
+    details.faq p { max-width: 820px; color: var(--muted); font-size: .9rem; padding: 0 24px 20px 0; margin: 0; }
+    .quote-section { padding: 92px 0; background: #e7ede4; }
+    .quote-grid { display: grid; grid-template-columns: .78fr 1.22fr; gap: clamp(35px,6vw,75px); align-items: start; }
+    .quote-copy { position: sticky; top: 115px; }
+    .quote-copy h2 { font-size: clamp(2.5rem,4.2vw,3.7rem); }
+    .quote-copy .section-intro { max-width: 420px; }
+    .quote-benefits { padding: 0; list-style: none; margin: 26px 0 0; display: grid; gap: 13px; }
+    .quote-benefits li { display: flex; gap: 10px; align-items: flex-start; color: #53665a; font-size: .87rem; }
+    .quote-benefits .check-circle { margin-top: 1px; }
+    .quote-form-wrap { background: #fff; border: 1px solid #d9e3d6; border-radius: 20px; padding: clamp(22px,4vw,36px); box-shadow: 0 16px 45px rgba(23,59,53,.07); }
+    .form-heading { margin-bottom: 24px; }
+    .form-heading h3 { margin: 0 0 5px; color: var(--forest); font-size: 1.25rem; }
+    .form-heading p { color: var(--muted); font-size: .84rem; margin: 0; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 17px 14px; }
+    .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { color: #384d42; font-weight: 750; font-size: .79rem; }
+    .field input, .field select, .field textarea { width: 100%; min-height: 47px; border: 1px solid #d6dfd4; color: var(--ink); background: #fcfdfb; border-radius: 10px; padding: 12px 13px; outline: none; transition: border-color .15s, box-shadow .15s; }
+    .field textarea { min-height: 120px; resize: vertical; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: #799989; box-shadow: 0 0 0 3px rgba(121,153,137,.17); }
+    .field input::placeholder, .field textarea::placeholder { color: #99a39b; }
+    .consent { display: flex; align-items: flex-start; gap: 10px; font-size: .76rem; color: #647267; margin: 18px 0; line-height: 1.6; }
+    .consent input { margin-top: 4px; accent-color: var(--forest); }
+    .submit-row { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .form-small { color: #7d8980; font-size: .72rem; }
+    .form-status { margin-top: 16px; padding: 14px; border-radius: 10px; background: #f1eadb; color: #5d5035; font-size: .83rem; }
+    .form-status[hidden] { display: none; }
+    .preview-summary { white-space: pre-wrap; background: #f7f8f5; color: #405248; border: 1px solid #dce4d9; border-radius: 10px; padding: 13px; margin-top: 12px; font-size: .78rem; overflow-wrap: anywhere; }
+    .honeypot { position: absolute !important; left: -5000px !important; width: 1px !important; height: 1px !important; overflow: hidden !important; }
+    .footer { background: #122f2a; color: #e6eee5; padding: 45px 0 25px; }
+    .footer-main { display: flex; justify-content: space-between; gap: 30px; align-items: flex-start; padding-bottom: 31px; border-bottom: 1px solid rgba(255,255,255,.15); }
+    .footer .brand-mark { background: #e9efe5; color: var(--forest); }
+    .footer .brand-name { color: white; }
+    .footer .brand-sub { color: #b8c9b9; }
+    .footer-copy { max-width: 385px; font-size: .83rem; color: #b9c9bd; margin: 17px 0 0; }
+    .footer-links { display: flex; gap: 22px; flex-wrap: wrap; }
+    .footer-links a { color: #d9e4d9; text-decoration: none; font-size: .82rem; }
+    .footer-links a:hover { text-decoration: underline; }
+    .footer-bottom { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding-top: 20px; color: #9fb4a4; font-size: .72rem; }
+    .back-top { color: #e5eadd; text-decoration: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+    /* Added: free checklist resource, practical samples, about/scope, and direct-contact utilities */
+    .resource-section { padding: 64px 0; background: #f0efe6; border-block: 1px solid #e1e4d9; }
+    .resource-card { display: grid; grid-template-columns: minmax(0,1fr) minmax(280px,.72fr); gap: clamp(24px,5vw,64px); align-items: center; border: 1px solid #dbe3d7; background: #fffefa; border-radius: 22px; padding: clamp(24px,4vw,42px); box-shadow: 0 14px 38px rgba(23,59,53,.06); }
+    .resource-badge { display: inline-flex; gap: 8px; align-items: center; background: #e8efe5; border: 1px solid #d6e1d2; color: #315747; border-radius: 999px; padding: 7px 11px; font-size: .7rem; font-weight: 850; letter-spacing: .09em; text-transform: uppercase; }
+    .resource-card h2 { margin: 17px 0 13px; max-width: 630px; }
+    .resource-card p { color: var(--muted); font-size: .93rem; line-height: 1.8; }
+    .resource-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; padding: 0; margin: 20px 0 25px; list-style: none; }
+    .resource-list li { display: flex; gap: 9px; color: #475a4f; font-size: .82rem; }
+    .resource-list li::before { content: "✓"; color: #8c6b30; font-weight: 900; }
+    .resource-preview { border: 1px solid #dfe5dc; background: #f9faf6; border-radius: 15px; padding: 23px; transform: rotate(1deg); box-shadow: 0 12px 30px rgba(23,59,53,.07); }
+    .resource-preview-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding-bottom: 13px; border-bottom: 1px solid #e0e6dc; color: #63746a; font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .resource-preview h3 { color: var(--forest); font: 500 1.5rem/1.15 Georgia,serif; margin: 17px 0 8px; }
+    .resource-preview p { font-size: .75rem; margin-bottom: 13px; }
+    .preview-check { display: flex; gap: 9px; align-items: flex-start; border-bottom: 1px solid #e9ece5; padding: 9px 0; color: #536459; font-size: .76rem; }
+    .preview-box { flex: 0 0 14px; width: 14px; height: 14px; border: 1px solid #9daf9e; border-radius: 3px; margin-top: 3px; background: white; }
+    .sample-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 17px; margin-bottom: 44px; }
+    .sample-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 23px; min-width: 0; }
+    .sample-card h3 { font-family: Georgia,serif; color: var(--forest); font-weight: 500; font-size: 1.42rem; line-height: 1.15; margin: 12px 0 9px; letter-spacing: -.025em; }
+    .sample-card > p { color: var(--muted); font-size: .82rem; line-height: 1.7; }
+    .sample-visual-link { display: block; margin: 15px 0; background: #fafbf7; border: 1px solid #e1e7de; border-radius: 10px; overflow: hidden; transition: border-color .18s ease, box-shadow .18s ease; }
+    .sample-visual-link:hover { border-color: #b8c9b9; box-shadow: 0 7px 18px rgba(23,59,53,.06); }
+    .sample-visual { display: block; width: 100%; height: auto; aspect-ratio: 1100 / 760; object-fit: contain; }
+    .sample-open { display: block; margin-top: -7px; margin-bottom: 14px; color: #89682d; font-weight: 800; font-size: .73rem; }
+    .sample-label { display: inline-flex; gap: 6px; align-items: center; background: #f5ecd9; color: #7a5d28; padding: 5px 8px; border-radius: 6px; font-size: .62rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
+    .sample-foot { border-top: 1px solid #e8ece5; padding-top: 13px; color: #7a867b; font-size: .69rem; line-height: 1.6; }
+    .case-heading { margin: 0 0 18px; color: var(--forest); font: 500 1.8rem/1.15 Georgia,serif; }
+    .about-section { background: #fffefa; border-block: 1px solid var(--line); }
+    .about-grid { display: grid; grid-template-columns: minmax(0,.95fr) minmax(0,1.05fr); gap: clamp(30px,6vw,80px); align-items: start; }
+    .about-panel { background: #f1f4ee; border: 1px solid #dfe6dc; border-radius: 18px; padding: 27px; }
+    .about-panel h3 { color: var(--forest); font: 500 1.55rem/1.2 Georgia,serif; margin-bottom: 12px; }
+    .about-panel p, .about-copy p { color: var(--muted); font-size: .9rem; line-height: 1.8; }
+    .about-points { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 12px; }
+    .about-points li { display: flex; gap: 10px; color: #53665a; font-size: .83rem; }
+    .about-points li::before { content: "✓"; color: #8c6b30; font-weight: 900; }
+    .scope-section { background: #f5f5ef; }
+    .scope-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 15px; }
+    .scope-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+    .scope-card h3 { color: var(--forest); font-size: .96rem; margin-bottom: 8px; }
+    .scope-card p { color: var(--muted); font-size: .82rem; line-height: 1.75; margin: 0; }
+    .contact-choice-caption { margin: 10px 0 0; color: #53675c; font-size: .9rem; font-weight: 650; }
+    .direct-contact { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 0; }
+    .direct-contact[hidden] { display: none !important; }
+    .contact-config-note { margin-top: 7px; }
+    .contact-link { display: inline-flex; align-items: center; gap: 8px; color: var(--forest); text-decoration: none; font-weight: 750; font-size: .84rem; padding: 10px 13px; border: 1px solid #cfdccf; border-radius: 999px; background: #fff; }
+    .contact-link:hover { background: #f3f6f0; }
+    .privacy-inline { color: #647267; font-size: .76rem; margin: 13px 0 0; line-height: 1.6; }
+    .privacy-inline a { color: #315e4a; font-weight: 700; }
+    .footer-links { row-gap: 10px; }
+    @media (max-width: 950px) {
+      .sample-grid { grid-template-columns: 1fr 1fr; }
+      .sample-card:last-child { grid-column: 1 / -1; }
+      .about-grid { gap: 30px; }
+    }
+    @media (max-width: 720px) {
+      .resource-card, .about-grid { grid-template-columns: 1fr; }
+      .resource-preview { max-width: 480px; margin: 0 auto; width: 100%; }
+      .resource-list { grid-template-columns: 1fr; gap: 8px; }
+      .sample-grid { grid-template-columns: 1fr; }
+      .sample-card:last-child { grid-column: auto; }
+      .scope-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 950px) {
+      .hero { padding-top: 58px; }
+      .hero-grid { grid-template-columns: 1fr .85fr; gap: 28px; }
+      .hero-art { min-height: 390px; }
+      .art-orb { width: 310px; height: 310px; }
+      .paper { padding: 22px; }
+      .floating-note { right: -8px; bottom: 19px; }
+      .service-grid { grid-template-columns: repeat(2,1fr); }
+      .process-grid { grid-template-columns: repeat(2,1fr); }
+      .quote-grid { grid-template-columns: .85fr 1.15fr; gap: 28px; }
+    }
+    @media (max-width: 720px) {
+      .container { width: min(var(--max), calc(100% - 32px)); }
+      .topbar-inner { min-height: 34px; font-size: .7rem; }
+      .nav { min-height: 67px; }
+      .menu-toggle { display: inline-flex; }
+      .nav-links { position: absolute; top: 66px; left: 0; right: 0; display: none; flex-direction: column; align-items: stretch; padding: 13px 20px 20px; gap: 0; background: var(--paper); border-bottom: 1px solid var(--line); box-shadow: 0 16px 20px rgba(23,59,53,.06); }
+      .nav-links.open { display: flex; }
+      .nav-links a { padding: 13px 5px; }
+      .nav-links .nav-cta { margin-top: 6px; text-align: center; }
+      .hero { padding: 52px 0 50px; }
+      .hero-grid { grid-template-columns: 1fr; }
+      h1 { font-size: clamp(3.15rem, 12vw, 4.4rem); max-width: 610px; }
+      .hero-art { min-height: 380px; margin-top: 2px; }
+      .paper-stack { width: min(370px, 86%); }
+      .art-orb { width: 320px; height: 320px; right: 9%; }
+      .floating-note { right: 0; bottom: 15px; }
+      .trust-grid { grid-template-columns: 1fr 1fr; padding: 19px 0; gap: 15px; }
+      .trust-item { font-size: .76rem; }
+      section.content-section { padding: 69px 0; }
+      .section-heading { margin-bottom: 28px; }
+      .service-grid { grid-template-columns: 1fr; }
+      .service-card { min-height: unset; padding: 23px; }
+      .approach-grid { grid-template-columns: 1fr; gap: 27px; }
+      .approach-aside { padding-top: 0; }
+      .portfolio-grid { grid-template-columns: 1fr; }
+      .process-grid { gap: 12px; }
+      .process-step { padding: 19px 16px; }
+      .process-step::before { margin-bottom: 18px; }
+      .payment-strip { align-items: flex-start; flex-direction: column; gap: 4px; }
+      .payment-big { font-size: 1.5rem; }
+      .quote-section { padding: 70px 0; }
+      .quote-grid { grid-template-columns: 1fr; }
+      .quote-copy { position: static; }
+      .quote-copy h2 { max-width: 540px; }
+      .footer-main { flex-direction: column; }
+      .footer-bottom { align-items: flex-start; flex-direction: column; gap: 9px; }
+    }
+    @media (max-width: 420px) {
+      .container { width: calc(100% - 28px); }
+      .brand-name { font-size: .82rem; }
+      .brand-mark { width: 35px; height: 35px; }
+      .hero-actions { align-items: stretch; flex-direction: column; }
+      .hero-actions .btn { width: 100%; }
+      .hero-art { min-height: 340px; }
+      .paper { padding: 19px; }
+      .paper h3 { font-size: 1.45rem; }
+      .art-orb { width: 280px; height: 280px; right: 2%; }
+      .floating-note { right: -2px; bottom: 5px; }
+      .trust-grid { gap: 12px 10px; }
+      .stats { gap: 6px; }
+      .stat { padding: 11px 9px; }
+      .stat strong { font-size: 1.05rem; }
+      .form-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .quote-form-wrap { padding: 21px 17px; }
+      .process-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="topbar"><div class="container topbar-inner"><span class="topbar-dot" aria-hidden="true"></span><span>RIGA-BASED ACADEMIC SUPPORT · YOUR RESEARCH, YOUR AUTHORSHIP</span></div></div>
+  <header class="header">
+    <nav class="container nav" aria-label="Main navigation">
+      <a class="brand" href="#top" aria-label="Thesis Support Riga home">
+        <span class="brand-mark" aria-hidden="true">TS</span>
+        <span><span class="brand-name">Thesis Support Riga</span><span class="brand-sub">Research · Editing · Clarity</span></span>
+      </a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="navLinks">Menu <span aria-hidden="true">☰</span></button>
+      <div class="nav-links" id="navLinks">
+        <a href="#services">Services</a>
+        <a href="#approach">Approach</a>
+        <a href="#work">Portfolio</a>
+        <a href="#free-checklist">Free checklist</a>
+        <a href="audit.html">Free thesis audit</a>
+        <a href="#faq">FAQ</a>
+        <a class="nav-cta" href="#quote">Request a quote <span aria-hidden="true">↗</span></a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow">Academic support, made practical</div>
+          <h1>Make your thesis <em>clearer.</em><br>Defend it with confidence.</h1>
+          <p class="hero-copy">Practical help with thesis structure, academic editing, university formatting, survey analysis and defence preparation. Clear scope, careful work and guidance that keeps the research yours.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="audit.html">Run a free thesis audit <span class="arrow" aria-hidden="true">↗</span></a>
+            <a class="btn btn-secondary" href="#quote">Message / request a quote <span class="arrow" aria-hidden="true">↗</span></a>
+          </div>
+          <div class="hero-note"><span class="check-circle" aria-hidden="true">✓</span><span>Upfront pricing · Two agreed revision rounds · Confidential enquiries</span></div>
+        </div>
+        <div class="hero-art" aria-label="Illustration of a carefully prepared thesis document" role="img">
+          <div class="art-orb"></div>
+          <div class="paper-stack">
+            <div class="paper-back"></div>
+            <div class="paper">
+              <div class="paper-top"><span class="paper-brand">Research overview</span><span class="paper-chip">Draft reviewed</span></div>
+              <h3>A clear structure.<br>A stronger argument.</h3>
+              <div class="paper-sub">A practical plan for the next stage of your thesis.</div>
+              <div class="paper-rule w90"></div><div class="paper-rule w77"></div><div class="paper-rule w60"></div>
+              <div class="paper-section"><span class="paper-icon" aria-hidden="true">↗</span><div><strong>Research questions</strong><span>Focused, consistent and connected to the aims</span></div></div>
+              <div class="paper-section"><span class="paper-icon" aria-hidden="true">▤</span><div><strong>Evidence and analysis</strong><span>Transparent methods and readable results</span></div></div>
+              <div class="paper-bottom"><small>Clarity · Structure · Confidence</small><span class="mini-stamp">YOUR<br>WORK</span></div>
+            </div>
+          </div>
+          <div class="floating-note"><span class="note-icon" aria-hidden="true">✓</span><span><strong>Carefully scoped support</strong><span>Progress you can explain</span></span></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="trust-strip" aria-label="Service principles">
+      <div class="container trust-grid">
+        <div class="trust-item"><span class="trust-icon" aria-hidden="true">⌖</span><span>Based in Riga</span></div>
+        <div class="trust-item"><span class="trust-icon" aria-hidden="true">▤</span><span>Formatting and document polish</span></div>
+        <div class="trust-item"><span class="trust-icon" aria-hidden="true">⌁</span><span>Transparent analysis</span></div>
+        <div class="trust-item"><span class="trust-icon" aria-hidden="true">◎</span><span>Defence preparation</span></div>
+      </div>
+    </div>
+
+
+    <section class="resource-section" id="free-checklist">
+      <div class="container resource-card">
+        <div>
+          <span class="resource-badge">Free download · No signup required</span>
+          <h2>15 checks to make before you submit your thesis.</h2>
+          <p>Use this practical checklist to catch common document and consistency issues before handing in your work. It covers structure, research alignment, tables and figures, references and the final PDF check.</p>
+          <ul class="resource-list">
+            <li>Research aim and questions align</li>
+            <li>Contents and page numbers updated</li>
+            <li>Tables and figures are numbered</li>
+            <li>In-text citations match references</li>
+          </ul>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="thesis-submission-checklist.pdf" download>Download the free checklist <span class="arrow" aria-hidden="true">↓</span></a>
+            <a class="btn btn-secondary" href="#quote">Ask a question <span class="arrow" aria-hidden="true">↗</span></a>
+          </div>
+          <p class="form-small" style="margin-top:13px">The checklist is a general guide. Your university's current rules take priority.</p>
+          <div style="margin-top:18px;padding:16px 18px;border:1px solid #dfe5dc;border-radius:14px;background:#fff">
+            <strong style="color:var(--forest);display:block;margin-bottom:4px">Want feedback on your actual draft?</strong>
+            <span style="display:block;color:var(--muted);font-size:.86rem;margin-bottom:12px">Run a preliminary 12-point audit of a PDF or DOCX thesis (up to 10 MB) and see which issues may need attention.</span>
+            <a class="btn btn-primary" href="audit.html">Start the free audit ↗</a>
+          </div>
+        </div>
+        <div class="resource-preview" aria-label="Preview of the free thesis submission checklist">
+          <div class="resource-preview-top"><span>Thesis Support Riga</span><span>15-point check</span></div>
+          <h3>Before you submit</h3>
+          <p>A final review of the document and the research it presents.</p>
+          <div class="preview-check"><span class="preview-box"></span><span>My research questions match my aim and methods.</span></div>
+          <div class="preview-check"><span class="preview-box"></span><span>All tables and figures have titles and are referenced in the text.</span></div>
+          <div class="preview-check"><span class="preview-box"></span><span>Every in-text citation has a matching reference-list entry.</span></div>
+          <div class="preview-check"><span class="preview-box"></span><span>I exported and checked the final PDF page by page.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="content-section" id="services">
+      <div class="container">
+        <div class="section-heading">
+          <div class="eyebrow">Services & starting prices</div>
+          <h2>The right help for<br>the stage you're at.</h2>
+          <p class="section-intro">Choose a focused service or request a tailored support package. Final pricing depends on length, complexity, current draft quality and deadline.</p>
+        </div>
+        <div class="service-grid">
+          <article class="service-card">
+            <div class="service-top"><span class="service-icon" aria-hidden="true">⌘</span><span class="service-number">01</span></div>
+            <h3>Master's thesis support</h3>
+            <p>Milestone-based guidance on planning, structure, methods, reviewing your own drafts and preparing to explain your findings.</p>
+            <div class="service-price-row"><span><span class="price-label">Starting at</span><span class="price">€600</span></span><a class="text-link choose-service" href="#quote" data-service="Master's thesis support">Discuss scope ↗</a></div>
+          </article>
+          <article class="service-card">
+            <div class="service-top"><span class="service-icon" aria-hidden="true">⌂</span><span class="service-number">02</span></div>
+            <h3>Bachelor's thesis support</h3>
+            <p>Practical coaching to organise the project, understand research requirements and improve student-written chapters.</p>
+            <div class="service-price-row"><span><span class="price-label">Starting at</span><span class="price">€600</span></span><a class="text-link choose-service" href="#quote" data-service="Bachelor's thesis support">Discuss scope ↗</a></div>
+          </article>
+          <article class="service-card">
+            <div class="service-top"><span class="service-icon" aria-hidden="true">▦</span><span class="service-number">03</span></div>
+            <h3>Formatting only</h3>
+            <p>Document layout, heading styles, tables, figures, page numbering, table of contents and reference-list presentation.</p>
+            <div class="service-price-row"><span><span class="price-label">Typical range</span><span class="price">€80–150</span></span><a class="text-link choose-service" href="#quote" data-service="Formatting only">Get a quote ↗</a></div>
+          </article>
+          <article class="service-card">
+            <div class="service-top"><span class="service-icon" aria-hidden="true">Aa</span><span class="service-number">04</span></div>
+            <h3>Proofreading & language polish</h3>
+            <p>Grammar, readability, consistency and academic tone while keeping your meaning, argument and voice intact.</p>
+            <div class="service-price-row"><span><span class="price-label">Starting at</span><span class="price">€60</span></span><a class="text-link choose-service" href="#quote" data-service="Proofreading and language polish">Get a quote ↗</a></div>
+          </article>
+          <article class="service-card">
+            <div class="service-top"><span class="service-icon" aria-hidden="true">▥</span><span class="service-number">05</span></div>
+            <h3>Survey & data analysis</h3>
+            <p>Help selecting suitable methods, checking data, building clear charts and interpreting results without inventing findings.</p>
+            <div class="service-price-row"><span><span class="price-label">Starting at</span><span class="price">€80</span></span><a class="text-link choose-service" href="#quote" data-service="Survey and data analysis">Get a quote ↗</a></div>
+          </article>
+          <article class="service-card">
+            <div class="service-top"><span class="service-icon" aria-hidden="true">✎</span><span class="service-number">06</span></div>
+            <h3>Single chapter review</h3>
+            <p>Detailed feedback on the logic, structure, clarity, methods or presentation of one chapter you have drafted.</p>
+            <div class="service-price-row"><span><span class="price-label">Typical range</span><span class="price">€100–150</span></span><a class="text-link choose-service" href="#quote" data-service="Single chapter review">Get a quote ↗</a></div>
+          </article>
+        </div>
+        <div class="pricing-note"><span aria-hidden="true">ⓘ</span><div><strong>One clear scope before work begins.</strong> The quote confirms what is included, the delivery date, the agreed revision rounds and any extra work that would change the price. No fabricated sources or data.</div></div>
+      </div>
+    </section>
+
+    <section class="content-section approach-section" id="approach">
+      <div class="container approach-grid">
+        <div>
+          <div class="eyebrow">A clear, responsible process</div>
+          <h2>Support that builds understanding, not dependence.</h2>
+          <p class="section-intro">You should know what changed in your document, why it changed and how to explain your own research when your supervisor asks questions.</p>
+          <div class="ethics-note"><strong><span aria-hidden="true">✦</span> Your work stays yours</strong><p>Support focuses on coaching, editing, formatting, research-method guidance and analysis of genuine data. Students remain responsible for their research, conclusions and submitted work.</p></div>
+        </div>
+        <div class="approach-aside">
+          <div class="promise"><span class="promise-num">01</span><div><h3>Careful with sources</h3><p>References can be checked for consistency and traceability. Sources and findings are never invented to fill gaps.</p></div></div>
+          <div class="promise"><span class="promise-num">02</span><div><h3>Clear formatting scope</h3><p>Formatting is checked against the guidelines or template you provide. Requirements are confirmed before work starts.</p></div></div>
+          <div class="promise"><span class="promise-num">03</span><div><h3>Plain-English explanations</h3><p>Feedback aims to make the next action understandable, without adding unnecessary complexity.</p></div></div>
+          <div class="promise"><span class="promise-num">04</span><div><h3>Agreed milestones</h3><p>Work is broken into sensible checkpoints, with the deadline and included revisions confirmed in writing.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="content-section" id="work">
+      <div class="container">
+        <div class="section-heading">
+          <div class="eyebrow">Portfolio · Examples you can inspect</div>
+          <h2>See the quality of the work.</h2>
+          <p class="section-intro">The samples below are cropped excerpts from final thesis submissions. They demonstrate table formatting, survey-result presentation and a research framework. Author names and cover pages are not shown; written permission is required before public display.</p>
+        </div>
+
+        <div class="sample-grid">
+          <article class="sample-card">
+            <span class="sample-label">Thesis excerpt · Formatting</span>
+            <h3>Academic tables with a clear visual hierarchy</h3>
+            <p>A real interior-page excerpt showing a comparison table, a numbered caption, and consistent row and column structure.</p>
+            <a class="sample-visual-link" href="assets/portfolio-formatting-table.jpg" target="_blank" rel="noopener" aria-label="Open the enlarged formatting sample">
+              <img class="sample-visual" src="assets/portfolio-formatting-table.jpg" alt="An anonymised crop from a submitted thesis showing a comparison table with a caption and shaded table cells" loading="lazy">
+            </a>
+            <span class="sample-open">Open larger excerpt ↗</span>
+            <div class="sample-foot">Excerpt from a submitted thesis. It illustrates table presentation; it is not a claim of authorship of the research content.</div>
+          </article>
+          <article class="sample-card">
+            <span class="sample-label">Thesis excerpt · Survey analysis</span>
+            <h3>Presenting questionnaire results clearly</h3>
+            <p>A real survey-result chart with its figure caption, useful for demonstrating how findings can be presented in a research chapter.</p>
+            <a class="sample-visual-link" href="assets/portfolio-survey-analysis.jpg" target="_blank" rel="noopener" aria-label="Open the enlarged survey analysis sample">
+              <img class="sample-visual" src="assets/portfolio-survey-analysis.jpg" alt="An anonymised crop from a submitted thesis showing a Likert-scale survey chart and figure caption" loading="lazy">
+            </a>
+            <span class="sample-open">Open larger excerpt ↗</span>
+            <div class="sample-foot">The chart and values are shown as they appear in the source document. Do not reproduce or alter findings without author permission.</div>
+          </article>
+          <article class="sample-card">
+            <span class="sample-label">Thesis excerpt · Framework</span>
+            <h3>Connecting research findings to a practical framework</h3>
+            <p>A real framework figure showing how findings can be organised into clear strategic pillars and linked to recommendations.</p>
+            <a class="sample-visual-link" href="assets/portfolio-research-framework.jpg" target="_blank" rel="noopener" aria-label="Open the enlarged research framework sample">
+              <img class="sample-visual" src="assets/portfolio-research-framework.jpg" alt="An anonymised crop from a submitted thesis showing a four-pillar algorithm-adaptive marketing framework" loading="lazy">
+            </a>
+            <span class="sample-open">Open larger excerpt ↗</span>
+            <div class="sample-foot">A cropped interior-page excerpt. It demonstrates framework presentation, not a separate chapter-review report.</div>
+          </article>
+        </div>
+        <h3 class="case-heading">Selected project snapshots</h3>
+        <div class="portfolio-grid">
+          <article class="case-card">
+            <div class="case-kicker">Research project · Fashion retail</div>
+            <h3>Augmented reality adoption</h3>
+            <p>Support across document structure, visual consistency, reference checking and presenting survey results for research on AR in online retail.</p>
+            <div class="stats">
+              <div class="stat"><strong>66</strong><span>document pages</span></div>
+              <div class="stat"><strong>29</strong><span>figures & tables</span></div>
+              <div class="stat"><strong>207</strong><span>survey responses</span></div>
+            </div>
+            <div class="tag-row"><span class="tag">Document structure</span><span class="tag">Survey presentation</span><span class="tag">Reference checks</span></div>
+          </article>
+          <article class="case-card">
+            <div class="case-kicker">Research project · European aviation</div>
+            <h3>Customer satisfaction framework</h3>
+            <p>Support across long-document consistency, table and figure presentation, references and English/Latvian annotation requirements.</p>
+            <div class="stats">
+              <div class="stat"><strong>71</strong><span>document pages</span></div>
+              <div class="stat"><strong>36</strong><span>figures & tables</span></div>
+              <div class="stat"><strong>57</strong><span>listed references</span></div>
+            </div>
+            <div class="tag-row"><span class="tag">Formatting</span><span class="tag">Consistency checks</span><span class="tag">Bilingual annotations</span></div>
+          </article>
+        </div>
+        <p class="portfolio-footnote">Portfolio permission notice: these are anonymised excerpts from submitted academic documents. Before making the site public, obtain written permission from each author and confirm there are no university, client, confidentiality or data-sharing restrictions. The excerpts are shown to illustrate document types and must not be represented as work authored by this service unless that is accurate.</p>
+      </div>
+    </section>
+
+    <section class="content-section process-section" id="process">
+      <div class="container">
+        <div class="section-heading">
+          <div class="eyebrow">How it works</div>
+          <h2>From first message to final review.</h2>
+          <p class="section-intro">A simple process with a clear scope and no surprises about what is included.</p>
+        </div>
+        <div class="process-grid">
+          <article class="process-step"><h3>Share the brief</h3><p>Tell us your study level, institution, topic, current progress and deadline. A quote is free.</p></article>
+          <article class="process-step"><h3>Agree the scope</h3><p>Confirm deliverables, schedule, price and the material you will provide.</p></article>
+          <article class="process-step"><h3>Work in stages</h3><p>For larger packages, review progress at agreed checkpoints. One-off services have a defined delivery.</p></article>
+          <article class="process-step"><h3>Review & prepare</h3><p>Use the included revision rounds and, where agreed, a defence preparation pack based on your work.</p></article>
+        </div>
+        <div class="payment-strip"><div><strong>Transparent payment terms</strong><span>50% upfront for agreed work. Two revision rounds are included within the confirmed scope.</span></div><div class="payment-big">50% + 50%</div></div>
+      </div>
+    </section>
+
+
+    <section class="content-section scope-section" id="scope">
+      <div class="container">
+        <div class="section-heading">
+          <div class="eyebrow">Clear expectations</div>
+          <h2>Know what is included before work starts.</h2>
+          <p class="section-intro">Every quote confirms the deliverables, deadline, price and revision scope in writing.</p>
+        </div>
+        <div class="scope-grid">
+          <article class="scope-card"><h3>Agreed deliverables</h3><p>The quotation lists the pages or words covered, what will be checked or delivered, which files you provide and the expected delivery date.</p></article>
+          <article class="scope-card"><h3>Two revision rounds</h3><p>Two rounds of reasonable changes within the original agreed scope are included. Send consolidated feedback for each round where possible.</p></article>
+          <article class="scope-card"><h3>When the quote changes</h3><p>A new dataset, added chapter, major topic change, extra deliverable or tighter deadline may require a new quote. Grades, supervisor approval and examination outcomes cannot be guaranteed.</p></article>
+        </div>
+      </div>
+    </section>
+
+
+    <section class="content-section about-section" id="about">
+      <div class="container about-grid">
+        <div class="about-copy">
+          <div class="eyebrow">About Thesis Support Riga</div>
+          <h2>Practical help, explained in plain English.</h2>
+          <p>Thesis Support Riga is an independent academic-support service based in Riga. The focus is practical: make the document easier to follow, make the analysis easier to understand, and help students identify the next action in their own research.</p>
+          <p>Before any work starts, the scope is agreed. If a request falls outside the service or conflicts with a university's academic-integrity rules, it will not be accepted as proposed.</p>
+        </div>
+        <aside class="about-panel">
+          <h3>What guides the work</h3>
+          <p>No exaggerated claims or mystery packages. The service is built around clear deliverables and explanations you can follow.</p>
+          <ul class="about-points">
+            <li>Genuine data and traceable sources</li>
+            <li>Editing that preserves your meaning and authorship</li>
+            <li>Formatting checked against the guidelines you provide</li>
+            <li>Written scope, schedule and price before work begins</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <section class="content-section" id="faq">
+      <div class="container">
+        <div class="section-heading">
+          <div class="eyebrow">Frequently asked questions</div>
+          <h2>Before we get started.</h2>
+        </div>
+        <div class="faq-list">
+          <details class="faq"><summary>How is the final price calculated?</summary><p>The listed prices are starting points. The final quote depends on document length, current condition, complexity, required outputs and deadline. You will receive the scope and price before agreeing to start.</p></details>
+          <details class="faq"><summary>What does “two revision rounds” mean?</summary><p>Two rounds of reasonable changes within the original agreed scope are included. A new topic, new dataset, major structural change or additional chapter is outside that scope and may require a revised quote.</p></details>
+          <details class="faq"><summary>Can you follow my university's formatting rules?</summary><p>Yes, formatting can be checked against the current guidelines, template or instructions you provide. The quote will state which elements are included.</p></details>
+          <details class="faq"><summary>Can you analyse my survey?</summary><p>Support can cover method selection, data checking, suitable calculations, charts and explaining the results. The work uses genuine data, and the interpretation should accurately reflect what the data shows.</p></details>
+          <details class="faq"><summary>Do you write a thesis for a student?</summary><p>No. Services focus on coaching, feedback on student-written work, language editing, formatting, methodology guidance and analysis support. The student must author and take responsibility for the submitted thesis.</p></details>
+          <details class="faq"><summary>How do I send my files?</summary><p>Use the <a href="audit.html">pre-submission audit</a> for an initial PDF/DOCX review up to 10 MB. For paid services, contact us first and an appropriate transfer method can be agreed. Do not send sensitive personal information or identifiable research-participant data without a clear need and permission.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="quote-section" id="quote">
+      <div class="container quote-grid">
+        <div class="quote-copy">
+          <div class="eyebrow">Start with a free quote</div>
+          <h2>Tell me what you need help with.</h2>
+          <p class="section-intro">Share the basics and the result you are aiming for. The reply can confirm whether the service is a fit, the expected scope, price and deadline.</p>
+          <ul class="quote-benefits">
+            <li><span class="check-circle" aria-hidden="true">✓</span><span>No charge for the initial quote</span></li>
+            <li><span class="check-circle" aria-hidden="true">✓</span><span>50% upfront only after the scope is agreed</span></li>
+            <li><span class="check-circle" aria-hidden="true">✓</span><span>Only the details needed to assess the request</span></li>
+          </ul>
+        </div>
+        <div class="quote-form-wrap">
+          <div class="form-heading"><h3>Request your quote</h3><p>Fields marked * are required.</p></div>
+          <p class="contact-choice-caption">Prefer to message instead? Choose your usual app.</p>
+          <div class="direct-contact" id="directContact" hidden>
+            <a class="contact-link" id="emailContact" href="#">Email directly ↗</a>
+            <a class="contact-link" id="whatsappContact" href="#" target="_blank" rel="noopener">WhatsApp ↗</a>
+            <a class="contact-link" id="telegramContact" href="#" target="_blank" rel="noopener">Telegram ↗</a>
+          </div>
+          <p class="privacy-inline contact-config-note" id="contactConfigNote">Messaging buttons activate when the business contact details are configured.</p>
+          <form id="quoteForm" name="quote-request" method="POST" action="/thanks.html" data-netlify="true" netlify-honeypot="bot-field">
+            <input type="hidden" name="form-name" value="quote-request">
+            <p class="honeypot"><label>Leave this field empty: <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+            <div class="form-grid">
+              <div class="field"><label for="name">Your name *</label><input id="name" name="name" autocomplete="name" placeholder="Name" required></div>
+              <div class="field"><label for="email">Email address *</label><input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required></div>
+              <div class="field"><label for="university">University / institution</label><input id="university" name="university" placeholder="Institution name"></div>
+              <div class="field"><label for="level">Study level</label><select id="level" name="study-level"><option value="">Select level</option><option>Bachelor's</option><option>Master's</option><option>Other</option></select></div>
+              <div class="field full"><label for="service">Service needed *</label><select id="service" name="service" required><option value="">Choose a service</option><option>Master's thesis support</option><option>Bachelor's thesis support</option><option>Formatting only</option><option>Proofreading and language polish</option><option>Survey and data analysis</option><option>Single chapter review</option><option>Not sure yet — advise me</option></select></div>
+              <div class="field"><label for="deadline">Target deadline</label><input id="deadline" name="deadline" type="date"></div>
+              <div class="field"><label for="pages">Approx. pages / word count</label><input id="pages" name="length" placeholder="e.g. 45 pages or 12,000 words"></div>
+              <div class="field full"><label for="details">Briefly describe your project *</label><textarea id="details" name="project-details" placeholder="What stage are you at? What support do you need? Include any important requirements or deadlines." required></textarea></div>
+            </div>
+            <label class="consent"><input type="checkbox" name="contact-consent" value="Yes" required><span>I agree to be contacted about this quote request. I have not included sensitive personal data or confidential research records. See the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a>.</span></label>
+            <div class="submit-row"><button class="btn btn-primary" type="submit">Send quote request <span class="arrow" aria-hidden="true">↗</span></button><span class="form-small">Your enquiry is used to respond to your request.</span></div>
+            <div id="formStatus" class="form-status" role="status" aria-live="polite" hidden></div>
+            <div id="previewOutput" hidden>
+              <p class="form-small" style="margin-top:12px">Local preview only — this has not been sent. When the site is published through Netlify, the form will submit to the site's form inbox.</p>
+              <div id="previewSummary" class="preview-summary"></div>
+              <button id="copyEnquiry" type="button" class="btn btn-secondary" style="margin-top:12px">Copy enquiry text</button>
+            </div>
+          </form>
+          <p class="privacy-inline">Please do not submit full thesis files or raw survey data through this form. Read the <a href="privacy.html">privacy notice</a>; a suitable file-transfer method can be agreed if needed.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-main">
+        <div>
+          <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">TS</span><span><span class="brand-name">Thesis Support Riga</span><span class="brand-sub">Research · Editing · Clarity</span></span></a>
+          <p class="footer-copy">Practical academic support in Riga, focused on clarity, sound research practice and work students can confidently explain.</p>
+        </div>
+        <div class="footer-links"><a href="#services">Services</a><a href="#work">Portfolio</a><a href="#free-checklist">Free checklist</a><a href="audit.html">Free thesis audit</a><a href="#about">About</a><a href="#faq">FAQ</a><a href="#quote">Request a quote</a><a href="privacy.html">Privacy notice</a></div>
+      </div>
+      <div class="footer-bottom"><span>© <span id="year">2026</span> Thesis Support Riga. All rights reserved.</span><a class="back-top" href="#top">Back to top ↑</a></div>
+    </div>
+  </footer>
+
+  <script src="site-config.js"></script>
+  <script>
+    (function () {
+      const menuButton = document.querySelector('.menu-toggle');
+      const navLinks = document.getElementById('navLinks');
+      menuButton.addEventListener('click', function () {
+        const isOpen = navLinks.classList.toggle('open');
+        menuButton.setAttribute('aria-expanded', String(isOpen));
+      });
+      navLinks.querySelectorAll('a').forEach(function (link) {
+        link.addEventListener('click', function () {
+          navLinks.classList.remove('open');
+          menuButton.setAttribute('aria-expanded', 'false');
+        });
+      });
+      document.querySelectorAll('.choose-service').forEach(function (link) {
+        link.addEventListener('click', function () {
+          const serviceSelect = document.getElementById('service');
+          serviceSelect.value = link.getAttribute('data-service');
+        });
+      });
+      document.getElementById('year').textContent = new Date().getFullYear();
+
+      // Public contact settings live in site-config.js. Never put API keys there.
+      const config = window.TSR_CONFIG || {};
+      const BUSINESS_EMAIL = config.businessEmail || '';
+      const BUSINESS_WHATSAPP = config.businessWhatsApp || '';
+      const BUSINESS_TELEGRAM = config.businessTelegram || '';
+      const directContact = document.getElementById('directContact');
+      const emailContact = document.getElementById('emailContact');
+      const whatsappContact = document.getElementById('whatsappContact');
+      const telegramContact = document.getElementById('telegramContact');
+      const contactConfigNote = document.getElementById('contactConfigNote');
+      let hasDirectContact = false;
+      if (BUSINESS_EMAIL && BUSINESS_EMAIL.includes('@') && !BUSINESS_EMAIL.includes('example.com')) {
+        emailContact.href = 'mailto:' + BUSINESS_EMAIL + '?subject=' + encodeURIComponent('Thesis Support Riga enquiry');
+        emailContact.textContent = 'Email directly ↗';
+        emailContact.hidden = false;
+        hasDirectContact = true;
+      } else emailContact.hidden = true;
+      if (BUSINESS_WHATSAPP && /^\d{8,15}$/.test(BUSINESS_WHATSAPP)) {
+        whatsappContact.href = 'https://wa.me/' + BUSINESS_WHATSAPP + '?text=' + encodeURIComponent('Hi, I have a question about thesis support.');
+        whatsappContact.hidden = false;
+        hasDirectContact = true;
+      } else whatsappContact.hidden = true;
+      if (BUSINESS_TELEGRAM && /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(BUSINESS_TELEGRAM)) {
+        telegramContact.href = 'https://t.me/' + BUSINESS_TELEGRAM;
+        telegramContact.hidden = false;
+        hasDirectContact = true;
+      } else telegramContact.hidden = true;
+      directContact.hidden = !hasDirectContact;
+      contactConfigNote.hidden = hasDirectContact;
+
+      // Allow audit-report recommendations to preselect the relevant service.
+      const requestedService = new URLSearchParams(location.search).get('service');
+      if (requestedService) {
+        const select = document.getElementById('service');
+        if ([...select.options].some(option => option.value === requestedService || option.text === requestedService)) {
+          select.value = requestedService;
+        }
+      }
+
+      const form = document.getElementById('quoteForm');
+      const localPreview = location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      const formStatus = document.getElementById('formStatus');
+      const previewOutput = document.getElementById('previewOutput');
+      const previewSummary = document.getElementById('previewSummary');
+      const copyButton = document.getElementById('copyEnquiry');
+      let summaryText = '';
+      form.addEventListener('submit', function (event) {
+        if (!localPreview) return;
+        event.preventDefault();
+        const formData = new FormData(form);
+        const fields = [
+          ['Name', 'name'], ['Email', 'email'], ['University / institution', 'university'],
+          ['Study level', 'study-level'], ['Service', 'service'], ['Target deadline', 'deadline'],
+          ['Approx. length', 'length'], ['Project details', 'project-details']
+        ];
+        summaryText = 'THESIS SUPPORT RIGA — QUOTE REQUEST\n\n' + fields.map(function (item) {
+          const value = String(formData.get(item[1]) || '').trim();
+          return item[0] + ': ' + (value || 'Not provided');
+        }).join('\n');
+        previewSummary.textContent = summaryText;
+        previewOutput.hidden = false;
+        formStatus.hidden = false;
+        formStatus.textContent = 'Preview mode: your details have been prepared below, but have not been sent anywhere.';
+        previewOutput.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+      copyButton.addEventListener('click', async function () {
+        if (!summaryText) return;
+        try {
+          await navigator.clipboard.writeText(summaryText);
+          copyButton.textContent = 'Copied';
+        } catch (error) {
+          const helper = document.createElement('textarea');
+          helper.value = summaryText;
+          helper.setAttribute('readonly', '');
+          helper.style.position = 'fixed';
+          helper.style.opacity = '0';
+          document.body.appendChild(helper);
+          helper.select();
+          const succeeded = document.execCommand('copy');
+          helper.remove();
+          copyButton.textContent = succeeded ? 'Copied' : 'Select the summary above to copy';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
