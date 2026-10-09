@@ -74,8 +74,25 @@ export async function verifyTurnstile(token, event) {
   }
 }
 
+const REQUIRED_AUDIT_ENV = [
+  'OPENAI_API_KEY',
+  'SUPABASE_URL',
+  'SUPABASE_SERVICE_ROLE_KEY',
+  'SUPABASE_ANON_KEY',
+  'AUDIT_RATE_SALT',
+  'TURNSTILE_SECRET_KEY'
+];
+
+export function auditConfigurationIssues() {
+  const missing = REQUIRED_AUDIT_ENV.filter(name => !process.env[name]);
+  if (process.env.THESIS_AUDIT_DISABLED === 'true') {
+    missing.unshift('THESIS_AUDIT_DISABLED=true (service paused)');
+  }
+  return missing;
+}
+
 export function auditEnabled() {
-  return process.env.THESIS_AUDIT_ENABLED === 'true' && Boolean(process.env.OPENAI_API_KEY && process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.SUPABASE_ANON_KEY && process.env.AUDIT_RATE_SALT && process.env.TURNSTILE_SECRET_KEY);
+  return auditConfigurationIssues().length === 0;
 }
 
 export function getClientIpFingerprint(event) {
