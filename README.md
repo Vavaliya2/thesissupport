@@ -1,6 +1,6 @@
 # Thesis Support Riga — Website + Thesis Audit MVP
 
-This package contains the static marketing website and an optional server-side thesis audit backend. The marketing pages work as static HTML. The AI audit requires the setup steps below; it is deliberately disabled until secure storage, an AI API key and rate limiting are configured.
+This package contains the static marketing website and a server-side thesis audit backend. The marketing pages work as static HTML. The audit becomes available when private storage, the AI API key, Turnstile verification, the rate-limit salt, and all required server-side settings are configured; set `THESIS_AUDIT_DISABLED=true` to pause it.
 
 ## Files
 
