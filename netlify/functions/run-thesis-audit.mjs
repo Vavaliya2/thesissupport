@@ -1,4 +1,4 @@
-import { getSupabase, json, assertSameOrigin, claimAuditSlot, auditEnabled, MAX_FILE_BYTES } from './lib/security.mjs';
+import { getSupabase, json, assertSameOrigin, claimAuditSlot, auditEnabled, auditConfigurationIssues, MAX_FILE_BYTES } from './lib/security.mjs';
 import { extractDocument, runMechanicalChecks, selectAIExcerpts } from './lib/audit-engine.mjs';
 
 const PROFILES = new Set(['isma', 'rai', 'rtu-fcsite', 'turiba-business', 'turiba-healthcare', 'turiba-law', 'turiba-general', 'other']);
@@ -96,7 +96,11 @@ export const handler = async (event) => {
   let storage = null; let bucket = null; let path = null; let shouldDelete = false;
   try {
     assertSameOrigin(event);
-    if (!auditEnabled()) return plainError(503, 'The audit service is not activated yet. Please contact us while the secure upload service is being configured.');
+    if (!auditEnabled()) {
+      const issues = auditConfigurationIssues();
+      console.error('run-thesis-audit: service unavailable; configuration issues:', issues.join(', '));
+      return plainError(503, `The audit service is not ready. Missing or disabled server configuration: ${issues.join(', ')}.`);
+    }
     let body;
     try { body = JSON.parse(event.body || '{}'); } catch { return plainError(400, 'Invalid audit request.'); }
     path = String(body.path || '');
