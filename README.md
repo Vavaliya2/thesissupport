@@ -26,7 +26,7 @@ The AI reviews selected opening text plus a detected conclusion excerpt. It retu
 
 ## Cloudflare deployment (current target)
 
-Follow [`CLOUDFLARE-MIGRATION.md`](CLOUDFLARE-MIGRATION.md) to connect this private GitHub repository to Cloudflare Pages using the **Free** plan. Use `npm run build`, output directory `dist`, and production branch `main`. Verify the Workers AI binding is named `AI`; set the Supabase and Turnstile environment variables as encrypted Cloudflare production secrets where appropriate.
+Follow [`CLOUDFLARE-MIGRATION.md`](CLOUDFLARE-MIGRATION.md) to connect this private GitHub repository to a **Pages** project (not a Worker/Workers Builds project) using the **Free** plan. Use `npm run build`, output directory `dist`, and production branch `main`. Verify the Workers AI binding is named `AI`; set the Supabase and Turnstile environment variables as encrypted Cloudflare production secrets where appropriate.
 
 Do not upgrade to Workers Paid. The free Workers AI allocation is capped; after it is exhausted, the audit can return an error until the daily reset. The current Cloudflare connection can read the account but could not create the Pages project or update the Turnstile hostname list, so those steps still need to be done in the Cloudflare dashboard.
 
