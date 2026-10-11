@@ -19,16 +19,22 @@ function isServerAdminKey(key) {
   return typeof key === 'string' && (key.startsWith('sb_secret_') || isLegacyServiceRoleKey(key));
 }
 
-function getServerAdminKey() {
-  // Prefer a valid modern secret key; otherwise accept a valid legacy service_role JWT.
-  // Never let an unrelated/publishable value shadow a valid server-side key in the other variable.
-  return [process.env.SUPABASE_SECRET_KEY, process.env.SUPABASE_SERVICE_ROLE_KEY].find(isServerAdminKey) || null;
+function envValues(env) {
+  return env || process.env;
 }
 
-export function getSupabase() {
-  const url = process.env.SUPABASE_URL;
-  const key = getServerAdminKey();
-  const bucket = process.env.SUPABASE_BUCKET || 'thesis-audits';
+function getServerAdminKey(env) {
+  const e = envValues(env);
+  // Prefer a valid modern secret key; otherwise accept a valid legacy service_role JWT.
+  // Never let an unrelated/publishable value shadow a valid server-side key in the other variable.
+  return [e.SUPABASE_SECRET_KEY, e.SUPABASE_SERVICE_ROLE_KEY].find(isServerAdminKey) || null;
+}
+
+export function getSupabase(env) {
+  const e = envValues(env);
+  const url = e.SUPABASE_URL;
+  const key = getServerAdminKey(e);
+  const bucket = e.SUPABASE_BUCKET || 'thesis-audits';
   if (!url || !key) {
     throw new Error('Private storage needs a Supabase server-side secret key, not a publishable key.');
   }
@@ -52,10 +58,10 @@ export function assertSameOrigin(event) {
   }
 }
 
-export async function claimAuditSlot(supabase, event, purpose, limit) {
-  const salt = process.env.AUDIT_RATE_SALT;
+export async function claimAuditSlot(supabase, event, purpose, limit, env) {
+  const salt = envValues(env).AUDIT_RATE_SALT;
   if (!salt) throw new Error('Rate-limit protection is not configured.');
-  const forwarded = event.headers?.['x-nf-client-connection-ip'] || event.headers?.['x-forwarded-for'] || '';
+  const forwarded = event.headers?.['cf-connecting-ip'] || event.headers?.['x-nf-client-connection-ip'] || event.headers?.['x-forwarded-for'] || '';
   const ip = String(forwarded).split(',')[0].trim() || 'unknown-client';
   const keyHash = createHmac('sha256', salt).update(`${purpose}:${ip}`).digest('hex');
   const { data, error } = await supabase.rpc('claim_audit_slot', {
@@ -67,14 +73,14 @@ export async function claimAuditSlot(supabase, event, purpose, limit) {
   if (data !== true) throw new Error('Daily audit limit reached from this connection. Please try again tomorrow or contact us for help.');
 }
 
-export async function verifyTurnstile(token, event) {
-  const secret = process.env.TURNSTILE_SECRET_KEY;
+export async function verifyTurnstile(token, event, env) {
+  const secret = envValues(env).TURNSTILE_SECRET_KEY;
   if (!secret) throw new Error('Anti-abuse verification is not configured.');
   if (typeof token !== 'string' || token.length < 10 || token.length > 4096) {
     throw new Error('Complete the security check and try again.');
   }
   const form = new URLSearchParams({ secret, response: token });
-  const remoteIp = String(event.headers?.['x-nf-client-connection-ip'] || '').trim();
+  const remoteIp = String(event.headers?.['cf-connecting-ip'] || event.headers?.['x-nf-client-connection-ip'] || '').trim();
   if (remoteIp) form.set('remoteip', remoteIp);
   let response;
   try {
@@ -99,33 +105,34 @@ export async function verifyTurnstile(token, event) {
 }
 
 const REQUIRED_AUDIT_ENV = [
-  'OPENAI_API_KEY',
   'SUPABASE_URL',
   'SUPABASE_ANON_KEY',
   'AUDIT_RATE_SALT',
   'TURNSTILE_SECRET_KEY'
 ];
 
-export function auditConfigurationIssues() {
-  const missing = REQUIRED_AUDIT_ENV.filter(name => !process.env[name]);
-  if (!getServerAdminKey()) {
-    const anyKeyConfigured = Boolean(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY);
+export function auditConfigurationIssues(env) {
+  const e = envValues(env);
+  const missing = REQUIRED_AUDIT_ENV.filter(name => !e[name]);
+  if (!e.AI && !e.OPENAI_API_KEY) missing.push('Cloudflare Workers AI binding AI (or OPENAI_API_KEY for Netlify fallback)');
+  if (!getServerAdminKey(e)) {
+    const anyKeyConfigured = Boolean(e.SUPABASE_SECRET_KEY || e.SUPABASE_SERVICE_ROLE_KEY);
     missing.push(anyKeyConfigured
       ? 'a valid Supabase server-side secret key (SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY); publishable keys are not accepted'
       : 'SUPABASE_SECRET_KEY (or legacy SUPABASE_SERVICE_ROLE_KEY)');
   }
-  if (process.env.THESIS_AUDIT_DISABLED === 'true') {
+  if (e.THESIS_AUDIT_DISABLED === 'true') {
     missing.unshift('THESIS_AUDIT_DISABLED=true (service paused)');
   }
   return missing;
 }
 
-export function auditEnabled() {
-  return auditConfigurationIssues().length === 0;
+export function auditEnabled(env) {
+  return auditConfigurationIssues(env).length === 0;
 }
 
-export function getClientIpFingerprint(event) {
-  const salt = process.env.AUDIT_RATE_SALT || 'unset';
-  const ip = String(event.headers?.['x-nf-client-connection-ip'] || event.headers?.['x-forwarded-for'] || 'unknown').split(',')[0].trim();
+export function getClientIpFingerprint(event, env) {
+  const salt = envValues(env).AUDIT_RATE_SALT || 'unset';
+  const ip = String(event.headers?.['cf-connecting-ip'] || event.headers?.['x-nf-client-connection-ip'] || event.headers?.['x-forwarded-for'] || 'unknown').split(',')[0].trim();
   return createHash('sha256').update(`${salt}:${ip}`).digest('hex').slice(0, 16);
 }
