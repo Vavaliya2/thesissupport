@@ -24,68 +24,46 @@ The report includes 12 checks: abstract/annotation, table of contents, introduct
 
 The AI reviews selected opening text plus a detected conclusion excerpt. It returns a provisional verdict, strengths, priority issues with brief evidence, a language note and possible defence questions. It must not be marketed as a plagiarism detector, AI-writing detector, reference verification service, grade predictor, or guarantee of university acceptance. The checks are heuristic and require manual verification.
 
-## Important deployment note
+## Cloudflare deployment (current target)
 
-**A static drag-and-drop deploy does not deploy Netlify Functions or install npm dependencies.** Use a Git-connected Netlify site or deploy through the Netlify CLI so functions and dependencies are built. Review the current Netlify documentation for your account before launch.
+Follow [`CLOUDFLARE-MIGRATION.md`](CLOUDFLARE-MIGRATION.md) to connect this private GitHub repository to Cloudflare Pages using the **Free** plan. Use `npm run build`, output directory `dist`, and production branch `main`. Verify the Workers AI binding is named `AI`; set the Supabase and Turnstile environment variables as encrypted Cloudflare production secrets where appropriate.
 
-## Contact settings already added
+Do not upgrade to Workers Paid. The free Workers AI allocation is capped; after it is exhausted, the audit can return an error until the daily reset. The current Cloudflare connection can read the account but could not create the Pages project or update the Turnstile hostname list, so those steps still need to be done in the Cloudflare dashboard.
 
-`site-config.js` is configured with the supplied email `wallywest712@gmail.com` and WhatsApp number `37126439993`. Telegram stays hidden until a public username is supplied. The direct WhatsApp and email links are public information and are not secrets.
+## Site configuration
 
-A Cloudflare Turnstile widget is configured for the production domain. Keep its public site key in `site-config.js` and the corresponding secret only in Netlify environment variables. Never put the Turnstile secret in this file.
+`site-config.js` contains only public contact links and the public Cloudflare Turnstile site key. Never put API keys, Supabase server-side secret keys, rate-limit salts, or Turnstile secret keys in this file.
 
-## Configure the audit backend
+## Supabase project and private storage
 
-### 1. Supabase project and private storage (created)
+- Project reference: `pnqnfqitwjshvchlhver`
+- Project URL: `https://pnqnfqitwjshvchlhver.supabase.co`
+- Private Storage bucket: `thesis-audits`, limited to 10 MB per file and PDF/DOCX MIME types.
+- The `claim_audit_slot` function and rate-limit table already exist with RLS enabled.
+- The private `public.quote_requests` table has been created with RLS enabled and no public/anon/authenticated table permissions. It stores quote requests for the site owner to review in Supabase Table Editor; email notifications are not configured.
 
-The project has already been created in the Stockholm/EU region.
+The browser sends files directly to short-lived Supabase Storage upload URLs, so the 10 MB file does not pass through a Pages Function request body. Do not make this bucket public.
 
-- Project reference and URL: retrieve these from Supabase Dashboard → Project Settings → API; configure the URL in Netlify as `SUPABASE_URL`.
-- Private Storage bucket: `thesis-audits`
-- Bucket limit: 10 MB per file
-- Allowed MIME types: `application/pdf` and `application/vnd.openxmlformats-officedocument.wordprocessingml.document`
-- Rate-limit table and `claim_audit_slot` database function: created and RLS-enabled
+## Cloudflare production environment
 
-The bucket is private. The audit sends files directly to signed Storage upload URLs, so the 10 MB file does not pass through a Netlify function request body. Do not make this bucket public. Review the project's global storage limit against the current plan before launch.
+Configure the required settings in **Workers & Pages → thesis-support-riga → Settings → Variables and Secrets**. Refer to `CLOUDFLARE-MIGRATION.md` for the precise variable list and hostname setup. The current Cloudflare path uses Workers AI, not OpenAI; do not set or purchase an OpenAI API key for this route.
 
-### 2. Add rate limiting and anti-abuse verification
+The server-side settings must include the Supabase URL, project publishable key, Supabase secret/service-role key, `AUDIT_RATE_SALT`, and `TURNSTILE_SECRET_KEY`. Keep secret values encrypted and never commit them. The project requires the Pages hostname to be included in the existing Turnstile widget's Hostname Management settings.
 
-The rate-limit SQL migration has already been applied in Supabase. The application fails closed if it cannot verify the rate limit. The current limits are 6 signed-upload preparations and 3 completed-audit attempts per day per client connection, using an HMAC hash rather than storing the raw IP address. The scheduled cleanup removes old rate-limit hashes after 90 days.
+## Legacy Netlify deployment only
 
-Create a Cloudflare Turnstile widget restricted to the deployment domain(s). Add its public site key to `site-config.js` as `turnstileSiteKey`. Add the corresponding **secret key** as a Netlify environment variable; it must never be placed in public website files. The signed-upload endpoint verifies the one-time Turnstile token server-side before creating an upload URL.
+The original Netlify backend remains in `netlify/functions/` temporarily for compatibility. These instructions apply only if you are still running the old Netlify host, not to the Cloudflare deployment. The legacy Netlify route may use `OPENAI_API_KEY`; Cloudflare uses the `AI` binding instead.
 
-### 3. Add Netlify environment variables
-
-Set the following under the Netlify site's environment variables (never commit these into files):
-
-- `THESIS_AUDIT_DISABLED` = `true` only when you intentionally want to pause the audit service (optional; unset or `false` allows the service to run once all required credentials are configured)
-- `OPENAI_API_KEY` = your server-side API key
-- `OPENAI_MODEL` = `gpt-5.4-mini` (optional; can be changed to a currently supported model)
-- `SUPABASE_URL` = the project URL copied from Supabase Dashboard → Project Settings → API (set in Netlify only; do not put concrete environment values in this README)
-- `SUPABASE_ANON_KEY` = the project's publishable key from Supabase Dashboard → Project Settings → API Keys (configure in Netlify; omit the concrete value from repository documentation)
-- `SUPABASE_SECRET_KEY` = the project's server-side secret API key (`sb_secret_...`) from Supabase Dashboard → Project Settings → API Keys. This is the preferred setting. Alternatively, `SUPABASE_SERVICE_ROLE_KEY` may contain the legacy service_role JWT. Never use a publishable (`sb_publishable_...`) key for either server-side variable, and never put a secret in `site-config.js`, HTML, a public repository, or ChatGPT.
-- `SUPABASE_BUCKET` = `thesis-audits` (optional if using the default)
-- `AUDIT_RATE_SALT` = a long random secret used only to hash rate-limit identifiers
-- `TURNSTILE_SECRET_KEY` = the Turnstile secret key corresponding to the public site key in `site-config.js`
-
-### 4. Deploy through Git or Netlify CLI
-
-1. Put the extracted site folder contents in a private Git repository you control, then connect that repository to Netlify; alternatively install/use the Netlify CLI and deploy from this folder.
-2. Confirm Netlify builds the functions from `netlify/functions/` and installs the `package.json` dependencies.
-3. Test with a small PDF and DOCX, an invalid file type, a file just over 10 MB, an image-only/scanned PDF, an empty-text file, and a simulated AI-provider error.
-4. Confirm the file disappears from the private Supabase bucket after successful and failed audits, and that the scheduled cleanup function is listed and active.
-5. Confirm rate limits work from the deployed site and that secret values never appear in browser source or logs.
-6. The service activates automatically when all required server-side credentials are present and `THESIS_AUDIT_DISABLED` is not `true`. Test successful and failed uploads, deletion, and rate limits before advertising the tool. If setup is incomplete, the upload endpoint reports the names of missing environment variables (never their values).
+Do not delete the legacy Netlify site until the Pages site has passed the test checklist in `CLOUDFLARE-MIGRATION.md`. Test the homepage, privacy page, checklist download, Turnstile, PDF and DOCX audit, successful AI report, invalid/oversized uploads, file deletion, and quote submission before moving a custom domain.
 
 ## Privacy, cost and security before launch
 
-- Complete `privacy.html` with the real controller/business name, contact email, enquiry retention period, date and current provider details; get local legal/privacy advice if needed.
-- The audit sends selected excerpts, not the entire document, to the configured AI API. The OpenAI API is not used for model training by default, but provider safety/abuse-monitoring retention may apply (default documentation describes up to 30 days). Do not promise full third-party deletion immediately.
-- The upload is intended to be deleted after processing; abandoned uploads are handled by a daily cleanup task once they are older than 24 hours (so an interrupted upload may remain for roughly 24–48 hours). Verify this in the live storage bucket.
-- Consider theses confidential. Ask users to remove identifiers and sensitive participant data, and not to upload material they lack permission to share.
-- The audit result/report is not intentionally persisted by this app, but hosting and AI providers may have operational logs. The report is guidance only, not an official university decision.
-- Do not promote the public audit until Cloudflare Turnstile (or an equivalent server-verified anti-bot control) is configured. Daily IP-based rate limits are an extra layer, not a replacement for bot mitigation. Set budget alerts and API usage limits with the AI provider.
-- Check the latest API model/pricing and provider data controls before production use.
+- Complete `privacy.html` with the real controller/business name and the owner's actual quote-enquiry retention/legal-record policy. Get local privacy advice if needed.
+- The audit sends selected excerpts, not the entire uploaded file, to Workers AI. Cloudflare states Workers AI inputs/outputs are not used for training or service improvement by default; infrastructure providers may still have operational/security logs.
+- Uploaded files older than 24 hours and rate-limit/quote records older than 90 days are eligible for **opportunistic** cleanup during subsequent API requests, not on a guaranteed daily schedule.
+- Ask users to remove identifiers and sensitive participant data, and not to upload material they lack permission to share.
+- The audit result is guidance only, not an official university decision. Do not describe the tool as a plagiarism detector, AI-writing detector, reference verification service, grade predictor, or guarantee of university acceptance.
+- Keep all deployment services on free plans. Verify the limits in the official [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) and [Pages Functions pricing](https://developers.cloudflare.com/pages/functions/pricing/) documentation before launch.
 
 ## Academic integrity boundaries
 
