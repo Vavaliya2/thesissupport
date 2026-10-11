@@ -1,24 +1,25 @@
 # Cloudflare migration — free plan only
 
-This repo is prepared for Cloudflare Pages, but the Cloudflare project still has to be created in the dashboard. The connected Cloudflare account API connection currently has read access only; project creation and Turnstile updates were rejected. Do not delete the Netlify project until the Cloudflare site passes the smoke tests below.
+This repo is prepared for Cloudflare Pages, but the Cloudflare Pages project still has to be created in the dashboard. I checked the connected account: it currently has **no Pages projects** and it has a failed Worker script named `thesis-support-riga`. The build log shows the repository was wired to **Workers Builds** with the default `npx wrangler deploy` command, which is the wrong product type for this Pages site. Do not keep retrying that Worker deployment. Create a separate **Pages** project using the steps below. The API connection could not create it automatically. Do not delete the Netlify site until Cloudflare Pages passes the smoke tests.
 
 ## 1. Create the Pages project
 
 1. Sign in at https://dash.cloudflare.com/ and open **Workers & Pages**.
-2. Choose **Create application → Pages → Connect to Git**.
+2. Choose **Create application → Pages → Connect to Git**. Make sure you select **Pages**, not **Workers**. The log phrase `Executing user deploy command: npx wrangler deploy` means the repo was sent through the Workers Builds workflow.
 3. Authorize/install the **Cloudflare Workers and Pages** GitHub App for the private repository `Vavaliya2/thesissupport`.
 4. Select branch `main`.
-5. Project name: `thesis-support-riga` (if available).
+5. Project name: `thesis-support-riga-pages`.
 6. Build command: `npm run build`.
 7. Build output directory: `dist`.
 8. Root directory: `/`.
-9. Keep the account on the **Free** plan. Do not subscribe to Workers Paid.
+9. Leave the deploy command field out of Pages setup; Pages Git integration handles the deployment. Do **not** set `npx wrangler deploy` or try to use the old Worker Build settings.
+10. Keep the account on the **Free** plan. Do not subscribe to Workers Paid.
 
 The build copies only the public HTML, assets, and checklist into `dist/`; private backend files stay outside the published asset directory. `_routes.json` limits Functions invocations to `/api/*` so ordinary static-page visits use the free static-asset path.
 
 ## 2. Configure runtime binding and secrets
 
-The committed `wrangler.jsonc` declares a Workers AI binding named `AI`. After the first deployment, open **Workers & Pages → thesis-support-riga → Settings → Bindings** and verify that a **Workers AI** binding named `AI` exists. Add it if it was not created from Wrangler configuration, then redeploy.
+The committed `wrangler.jsonc` declares a Workers AI binding named `AI`. After the first deployment, open **Workers & Pages → thesis-support-riga-pages → Settings → Bindings** and verify that a **Workers AI** binding named `AI` exists. Add it if it was not created from Wrangler configuration, then redeploy.
 
 Open **Settings → Variables and Secrets** for the production environment and configure these values:
 
@@ -38,7 +39,7 @@ Use the existing values in Netlify's environment settings for the secret key, ra
 Cloudflare Turnstile only accepts hostnames configured on the widget. Open **Turnstile → thesissupport.netlify.app (Spin) → Settings → Hostname Management** and add:
 
 ```text
-thesis-support-riga.pages.dev
+thesis-support-riga-pages.pages.dev
 ```
 
 If you chose a different Pages project name, add that exact `<project-name>.pages.dev` hostname instead. Keep `thesissupport.netlify.app` on the list until the old site is no longer used. The public site key remains in `site-config.js`; the secret key belongs only in Cloudflare's encrypted secret settings.
@@ -70,4 +71,4 @@ Check current terms before public launch:
 
 ## Important
 
-The connected Cloudflare API connection currently cannot create projects or edit the Turnstile hostname list, so those two dashboard actions are manual. The existing Netlify site remains in place and should not be deleted until Cloudflare deployment and the test checklist above succeed.
+The connected Cloudflare API connection cannot create Pages projects or edit the Turnstile hostname list, so those two dashboard actions are manual. The failed Worker Build named `thesis-support-riga` is not the Pages site; leave it alone for now. The existing Netlify site remains in place and should not be deleted until Cloudflare Pages deployment and the test checklist above succeed.
