@@ -1,5 +1,6 @@
 import mammoth from 'mammoth';
 import JSZip from 'jszip';
+import { getDocument } from 'pdfjs-serverless';
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const PROFILE_INFO = {
@@ -124,21 +125,56 @@ export async function extractDocument(buffer, extension) {
   if (buffer.length > MAX_FILE_BYTES) throw new Error('The uploaded file is larger than 10 MB.');
   if (extension === 'pdf') {
     if (buffer.subarray(0, 5).toString('ascii') !== '%PDF-') throw new Error('The file does not appear to be a valid PDF.');
-    const { extractText, getDocumentProxy } = await import('unpdf');
+
+    // Use the dedicated serverless PDF.js build. Loading PDF.js's browser/legacy
+    // build can fail in Workers with "_isSameOrigin" initialization errors.
+    const loadingTask = getDocument({
+      data: new Uint8Array(buffer),
+      useSystemFonts: true,
+      isEvalSupported: false
+    });
     let pdf;
     try {
-      pdf = await getDocumentProxy(new Uint8Array(buffer));
-      const data = await extractText(pdf, { mergePages: false });
-      const pageTexts = Array.isArray(data.text) ? data.text : [String(data.text || '')];
-      const text = compact(pageTexts.join('\n'));
-      const pageCount = Number(data.totalPages || pageTexts.length) || null;
-      if (pageCount && pageCount > 240) throw new Error('This PDF is over the 240-page screening limit. Please upload a shorter draft or contact us for a manual assessment.');
+      pdf = await loadingTask.promise;
+      const pageCount = Number(pdf.numPages) || null;
+      if (pageCount && pageCount > 240) {
+        throw new Error('This PDF is over the 240-page screening limit. Please upload a shorter draft or contact us for a manual assessment.');
+      }
+
+      const pageTexts = [];
+      for (let pageNumber = 1; pageNumber <= (pageCount || 0); pageNumber += 1) {
+        const page = await pdf.getPage(pageNumber);
+        try {
+          const content = await page.getTextContent();
+          let line = '';
+          const lines = [];
+          for (const item of content.items || []) {
+            if (typeof item?.str !== 'string') continue;
+            line += item.str;
+            if (item.hasEOL) {
+              if (line.trim()) lines.push(line.trim());
+              line = '';
+            } else if (item.str && !/\\s$/.test(item.str)) {
+              line += ' ';
+            }
+          }
+          if (line.trim()) lines.push(line.trim());
+          pageTexts.push(compact(lines.join('\\n')));
+        } finally {
+          if (typeof page.cleanup === 'function') page.cleanup();
+        }
+      }
+
+      const text = compact(pageTexts.join('\\n'));
       return { text, pageCount, pageTexts, fileType: 'PDF' };
     } finally {
-      if (pdf && typeof pdf.destroy === 'function') await pdf.destroy();
+      try {
+        if (typeof loadingTask.destroy === 'function') await loadingTask.destroy();
+        else if (pdf && typeof pdf.cleanup === 'function') await pdf.cleanup();
+      } catch {
+        // Cleanup errors should not replace a useful extraction result/error.
+      }
     }
-    if (pageCount && pageCount > 240) throw new Error('This PDF is over the 240-page screening limit. Please upload a shorter draft or contact us for a manual assessment.');
-    return { text, pageCount, pageTexts, fileType: 'PDF' };
   }
   if (extension === 'docx') {
     if (buffer.subarray(0, 2).toString('hex') !== '504b') throw new Error('The file does not appear to be a valid DOCX document.');
