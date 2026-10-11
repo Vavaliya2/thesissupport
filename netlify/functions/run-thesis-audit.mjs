@@ -47,7 +47,7 @@ async function getAIReview(audit, profile, selectAIExcerpts, aiBinding, environm
   if (aiBinding && typeof aiBinding.run === 'function') {
     let result;
     try {
-      result = await aiBinding.run('@cf/meta/llama-3.1-8b-instruct', {
+      result = await aiBinding.run('@cf/meta/llama-3.1-8b-instruct-fast', {
         messages: [
           { role: 'system', content: aiPrompt(profile) },
           { role: 'user', content: userText }
