@@ -6,7 +6,8 @@
     "node": ">=20"
   },
   "scripts": {
-    "check": "node --check netlify/functions/create-audit-upload.mjs && node --check netlify/functions/run-thesis-audit.mjs && node --check netlify/functions/lib/audit-engine.mjs && node --check netlify/functions/lib/security.mjs && node --check netlify/functions/cleanup-expired-audits.mjs"
+    "check": "node --check netlify/functions/create-audit-upload.mjs && node --check netlify/functions/run-thesis-audit.mjs && node --check netlify/functions/lib/audit-engine.mjs && node --check netlify/functions/lib/security.mjs && node --check netlify/functions/cleanup-expired-audits.mjs",
+    "build": "node scripts/build-cloudflare.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",
