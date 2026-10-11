@@ -1,6 +1,6 @@
 # Thesis Support Riga — Website + Thesis Audit MVP
 
-This package contains the static marketing website and a server-side thesis audit backend. The marketing pages work as static HTML. The audit becomes available when private storage, the AI API key, Turnstile verification, the rate-limit salt, and all required server-side settings are configured; set `THESIS_AUDIT_DISABLED=true` to pause it.
+This package contains the static marketing website and a server-side thesis audit backend. The marketing pages work as static HTML. The original Netlify backend remains for compatibility. The Cloudflare Pages build uses Cloudflare Pages Functions, Supabase private storage/rate limiting, and the Cloudflare Workers AI binding `AI` (no OpenAI API key required). See `CLOUDFLARE-MIGRATION.md` for the free-plan setup. Do not upgrade to Workers Paid; the free AI allowance is capped and requests fail after the limit.
 
 ## Files
 
@@ -11,7 +11,10 @@ This package contains the static marketing website and a server-side thesis audi
 - `thanks.html` — quote form confirmation page.
 - `thesis-submission-checklist.pdf` — free 15-point checklist.
 - `assets/` — portfolio excerpt images. Obtain written permission before public display.
-- `netlify/functions/` — server functions for signed upload URLs, mechanical checks + AI review, and scheduled cleanup.
+- `netlify/functions/` — shared server logic and the legacy Netlify function adapters.
+- `functions/api/` — Cloudflare Pages API routes for upload, audit and quote submission.
+- `scripts/build-cloudflare.mjs`, `wrangler.jsonc`, `_routes.json` — Cloudflare Pages build/runtime configuration.
+- `supabase/migrations/202610110001_create_quote_requests.sql` — private quote-request table migration (already applied to the connected Supabase project).
 - `netlify/functions/claim-audit-slot.sql` — SQL to create the private rate-limit table/function.
 - `package.json`, `netlify.toml` — backend dependencies and Netlify configuration.
 
