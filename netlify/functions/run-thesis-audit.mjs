@@ -20,7 +20,7 @@ function aiPrompt(profile) {
 
 Return exactly one JSON object, no markdown, with this schema:
 {"verdict":"Generally coherent so far | Several revisions recommended | Prioritise a manual review","strengths":["..."],"criticalIssues":[{"priority":"high|medium|low","title":"...","evidence":"short exact excerpt or 'Not enough evidence in the excerpt'","whyItMatters":"...","suggestedAction":"..."}],"languageNote":"...","defenceRisk":{"level":"low|moderate|high|cannot assess","reason":"...","questions":["...","..."]}}
-Limit strengths to 4; issues to 6; defence questions to 4. A high defence risk means the provided excerpts show a concrete explanation/alignment issue, not that you can predict the examination outcome. Do not present the report as a check of visual layout, font, margins, line spacing, page-number formatting, or complete reference validity, because the mechanical checks cannot verify those reliably.`;
+Limit strengths to 4; issues to 6; defence questions to 4. A high defence risk means the provided excerpts show a concrete explanation/alignment issue, not that you can predict the examination outcome. Do not present the report as a check of visual layout, font, margins, line spacing, page-number formatting, or complete reference validity, because the mechanical checks cannot verify those reliably. Keep output concise. Avoid double quotation marks inside string values; paraphrase quoted wording instead. Escape required internal quotes and control characters.`;
 }
 
 function extractResponseText(data) {
@@ -30,13 +30,64 @@ function extractResponseText(data) {
   return parts.join('\n').trim();
 }
 
-function parseJson(text) {
-  const cleaned = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
-  try { return JSON.parse(cleaned); } catch {
-    const start = cleaned.indexOf('{'); const end = cleaned.lastIndexOf('}');
-    if (start >= 0 && end > start) return JSON.parse(cleaned.slice(start, end + 1));
-    throw new Error('The AI response was not in the expected format.');
+function repairLooseJsonStrings(source) {
+  let output = '';
+  let inString = false;
+  let escaped = false;
+
+  for (let i = 0; i < source.length; i += 1) {
+    const char = source[i];
+    if (!inString) {
+      output += char;
+      if (char === '"') inString = true;
+      continue;
+    }
+    if (escaped) {
+      output += char;
+      escaped = false;
+      continue;
+    }
+    if (char === '\\') {
+      output += char;
+      escaped = true;
+      continue;
+    }
+    if (char === '"') {
+      let nextIndex = i + 1;
+      while (nextIndex < source.length && /\s/.test(source[nextIndex])) nextIndex += 1;
+      const nextChar = source[nextIndex];
+      if (nextChar !== undefined && [',', '}', ']', ':'].indexOf(nextChar) === -1) {
+        output += '\\"';
+      } else {
+        output += '"';
+        inString = false;
+      }
+      continue;
+    }
+    if (char === '\n') output += '\\n';
+    else if (char === '\r') output += '\\r';
+    else if (char === '\t') output += '\\t';
+    else if (char.charCodeAt(0) < 32) output += '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0');
+    else output += char;
   }
+  return output;
+}
+
+function parseJson(text) {
+  const cleaned = String(text || '').trim();
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  const candidates = [];
+  if (start >= 0 && end > start) candidates.push(cleaned.slice(start, end + 1));
+  candidates.push(cleaned);
+
+  for (const candidate of candidates) {
+    try { return JSON.parse(candidate); } catch {}
+    try { return JSON.parse(repairLooseJsonStrings(candidate)); } catch {}
+  }
+
+  console.warn('run-thesis-audit: model response could not be parsed as JSON');
+  throw new Error('The AI review returned an invalid report format. Please try the audit again.');
 }
 
 async function getAIReview(audit, profile, selectAIExcerpts, aiBinding, environment) {
