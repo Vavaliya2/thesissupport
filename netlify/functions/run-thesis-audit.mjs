@@ -1,4 +1,4 @@
-import { getSupabase, json, assertSameOrigin, claimAuditSlot, auditEnabled, auditConfigurationIssues, MAX_FILE_BYTES } from './lib/security.mjs';
+import { getSupabase, json, assertSameOrigin, claimAuditSlot, auditEnabled, auditConfigurationIssues, cleanupExpiredAuditData, MAX_FILE_BYTES } from './lib/security.mjs';
 
 const PROFILES = new Set(['isma', 'rai', 'rtu-fcsite', 'turiba-business', 'turiba-healthcare', 'turiba-law', 'turiba-general', 'other']);
 const LEVELS = new Set(['master', 'bachelor', 'professional-bachelor', 'qualification', 'study-year-1', 'study-year-2-3', 'other']);
@@ -148,6 +148,7 @@ export const handler = async (event) => {
     stage = 'checking audit rate limit';
     try { await claimAuditSlot(storage, event, 'run', 3, env); }
     catch (err) { return json(err.message.includes('Daily audit limit') ? 429 : 503, { error: err.message, stage }); }
+    await cleanupExpiredAuditData(storage, bucket);
     stage = 'downloading uploaded document';
     const { data: fileBlob, error: downloadError } = await storage.storage.from(bucket).download(path);
     if (downloadError || !fileBlob) return json(400, { error: 'The uploaded file could not be retrieved. It may have expired; please upload again.', stage });
