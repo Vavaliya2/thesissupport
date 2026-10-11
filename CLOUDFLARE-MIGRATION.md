@@ -11,7 +11,7 @@ This repo is prepared for Cloudflare Pages, but the Cloudflare Pages project sti
 5. Project name: `thesis-support-riga-pages`.
 6. Build command: `npm run build`.
 7. Build output directory: `dist`.
-8. Root directory: `/`.
+8. Root directory: leave blank (the repository root is the website root).
 9. Leave the deploy command field out of Pages setup; Pages Git integration handles the deployment. Do **not** set `npx wrangler deploy` or try to use the old Worker Build settings.
 10. Keep the account on the **Free** plan. Do not subscribe to Workers Paid.
 
