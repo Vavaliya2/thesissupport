@@ -131,6 +131,44 @@ export function auditEnabled(env) {
   return auditConfigurationIssues(env).length === 0;
 }
 
+export async function cleanupExpiredAuditData(supabase, bucket, maxDeletes = 100) {
+  const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+  let offset = 0;
+  let deleted = 0;
+  try {
+    while (deleted < maxDeletes) {
+      const { data, error } = await supabase.storage.from(bucket).list('incoming', {
+        limit: 100,
+        offset,
+        sortBy: { column: 'created_at', order: 'asc' }
+      });
+      if (error) throw error;
+      const objects = data || [];
+      const expired = objects.filter(item => {
+        const created = Date.parse(item.created_at || item.updated_at || '');
+        return item.name && Number.isFinite(created) && created < cutoff;
+      }).slice(0, maxDeletes - deleted).map(item => `incoming/${item.name}`);
+      if (expired.length) {
+        const { error: deleteError } = await supabase.storage.from(bucket).remove(expired);
+        if (deleteError) throw deleteError;
+        deleted += expired.length;
+        if (deleted >= maxDeletes) break;
+        // Deletion shifts page offsets, so inspect the same offset again.
+        continue;
+      }
+      if (objects.length < 100) break;
+      offset += objects.length;
+    }
+    const rateCutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
+    const { error: rateError } = await supabase.from('thesis_audit_rate_limits').delete().lt('updated_at', rateCutoff);
+    if (rateError) throw rateError;
+    if (deleted) console.log(`audit cleanup: removed ${deleted} expired upload(s)`);
+  } catch (error) {
+    // Cleanup should not prevent a valid audit from proceeding. A later request retries it.
+    console.warn('audit cleanup did not complete', error?.name || 'Error');
+  }
+}
+
 export function getClientIpFingerprint(event, env) {
   const salt = envValues(env).AUDIT_RATE_SALT || 'unset';
   const ip = String(event.headers?.['cf-connecting-ip'] || event.headers?.['x-nf-client-connection-ip'] || event.headers?.['x-forwarded-for'] || 'unknown').split(',')[0].trim();
