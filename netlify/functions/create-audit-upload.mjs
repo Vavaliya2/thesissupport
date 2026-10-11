@@ -21,7 +21,7 @@ export const handler = async (event) => {
     if (!Number.isFinite(size) || size < 1 || size > MAX_FILE_BYTES) return json(400, { error: 'The file must be between 1 byte and 10 MB.' });
     if (body.mimeType !== expectedMime) return json(400, { error: 'The file type does not match the selected extension. Please choose a standard PDF or DOCX file.' });
     const { supabase, url, bucket } = getSupabase(env);
-    try { await claimAuditSlot(supabase, event, 'upload', 6, env); }
+    try { await claimAuditSlot(supabase, event, 'upload', 20, env); }
     catch (err) { return json(err.message.includes('Daily audit limit') ? 429 : 503, { error: err.message }); }
     await verifyTurnstile(body.turnstileToken, event, env);
     await cleanupExpiredAuditData(supabase, bucket);
