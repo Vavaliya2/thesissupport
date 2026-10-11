@@ -73,6 +73,12 @@ function repairLooseJsonStrings(source) {
   return output;
 }
 
+function isEscapedQuote(source, index) {
+  let backslashes = 0;
+  for (let i = index - 1; i >= 0 && source[i] === '\\'; i -= 1) backslashes += 1;
+  return backslashes % 2 === 1;
+}
+
 function parseJson(text) {
   const cleaned = String(text || '').trim();
   const start = cleaned.indexOf('{');
@@ -83,7 +89,21 @@ function parseJson(text) {
 
   for (const candidate of candidates) {
     try { return JSON.parse(candidate); } catch {}
-    try { return JSON.parse(repairLooseJsonStrings(candidate)); } catch {}
+    const repaired = repairLooseJsonStrings(candidate);
+    try { return JSON.parse(repaired); } catch {}
+
+    // If a quote embedded in prose is followed by a comma, it can resemble
+    // a valid JSON string terminator. Try escaping individual quote marks and
+    // accept only a variant that passes the JSON parser.
+    const quotePositions = [];
+    for (let i = 0; i < candidate.length; i += 1) {
+      if (candidate[i] === '"' && !isEscapedQuote(candidate, i)) quotePositions.push(i);
+    }
+    for (const index of quotePositions.slice(0, 160)) {
+      const quoteRepaired = candidate.slice(0, index) + '\\' + candidate.slice(index);
+      try { return JSON.parse(quoteRepaired); } catch {}
+      try { return JSON.parse(repairLooseJsonStrings(quoteRepaired)); } catch {}
+    }
   }
 
   console.warn('run-thesis-audit: model response could not be parsed as JSON');
