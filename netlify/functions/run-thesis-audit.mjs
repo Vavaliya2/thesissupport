@@ -146,7 +146,7 @@ export const handler = async (event) => {
     stage = 'connecting to private storage';
     const client = getSupabase(env); storage = client.supabase; bucket = client.bucket; shouldDelete = true;
     stage = 'checking audit rate limit';
-    try { await claimAuditSlot(storage, event, 'run', 3, env); }
+    try { await claimAuditSlot(storage, event, 'run', 10, env); }
     catch (err) { return json(err.message.includes('Daily audit limit') ? 429 : 503, { error: err.message, stage }); }
     await cleanupExpiredAuditData(storage, bucket);
     stage = 'downloading uploaded document';
