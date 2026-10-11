@@ -24,10 +24,32 @@ Limit strengths to 4; issues to 6; defence questions to 4. A high defence risk m
 }
 
 function extractResponseText(data) {
-  if (typeof data.output_text === 'string' && data.output_text.trim()) return data.output_text;
+  if (!data || typeof data !== 'object') return typeof data === 'string' ? data.trim() : '';
+  if (typeof data.output_text === 'string' && data.output_text.trim()) return data.output_text.trim();
   const parts = [];
-  for (const item of data.output || []) for (const content of item.content || []) if (content.type === 'output_text' && content.text) parts.push(content.text);
+  for (const item of data.output || []) {
+    for (const content of item.content || []) {
+      if ((content.type === 'output_text' || content.type === 'text') && typeof content.text === 'string') parts.push(content.text);
+    }
+  }
   return parts.join('\n').trim();
+}
+
+function extractWorkersAIText(result) {
+  const candidates = [
+    result?.response,
+    result?.output_text,
+    result?.text,
+    result?.result?.response,
+    result?.result?.output_text,
+    result?.result?.text
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string' && candidate.trim()) return candidate.trim();
+  }
+  const choiceText = result?.choices?.map(choice => choice?.message?.content || choice?.text || '').filter(Boolean).join('\n');
+  if (typeof choiceText === 'string' && choiceText.trim()) return choiceText.trim();
+  return extractResponseText(result);
 }
 
 function repairLooseJsonStrings(source) {
@@ -111,9 +133,31 @@ function parseJson(text) {
 }
 
 async function getAIReview(audit, profile, selectAIExcerpts, aiBinding, environment) {
-  const { opening, conclusion } = selectAIExcerpts(audit);
-  const checkSummary = audit.checks.map(c => `${c.title}: ${c.status.toUpperCase()} — ${c.detail}`).join('\n');
-  const userText = `METADATA\nFile type: ${audit.metadata.fileType}\nInstitution profile: ${audit.metadata.profileLabel || profile}\nProfile notes: ${audit.metadata.profileNotes || 'General checks only.'}\nStudy level: ${audit.metadata.studyLevel}\nWords detected: ${audit.metadata.wordCount}\nMain text words (estimated section): ${audit.metadata.mainTextWords}\n\nMECHANICAL CHECKS (may include heuristic warnings)\n${checkSummary}\n\nOPENING SECTION EXCERPT\n${opening}\n\nCONCLUSION SECTION EXCERPT (if found)\n${conclusion}`;
+  const excerpts = selectAIExcerpts(audit);
+  // Keep model input within a modest context budget. Large theses can produce
+  // very long excerpts, which may cause Workers AI to return a blank response.
+  const opening = String(excerpts.opening || '').slice(0, 8500);
+  const conclusion = String(excerpts.conclusion || '').slice(0, 3500);
+  const checkSummary = audit.checks.map(c => c.title + ': ' + c.status.toUpperCase() + ' — ' + c.detail).join('\n');
+  const makeUserText = (openingLimit, conclusionLimit, checksLimit) => [
+    'METADATA',
+    'File type: ' + audit.metadata.fileType,
+    'Institution profile: ' + (audit.metadata.profileLabel || profile),
+    'Profile notes: ' + (audit.metadata.profileNotes || 'General checks only.'),
+    'Study level: ' + audit.metadata.studyLevel,
+    'Words detected: ' + audit.metadata.wordCount,
+    'Main text words (estimated section): ' + audit.metadata.mainTextWords,
+    '',
+    'MECHANICAL CHECKS (may include heuristic warnings)',
+    checkSummary.slice(0, checksLimit),
+    '',
+    'OPENING SECTION EXCERPT',
+    opening.slice(0, openingLimit),
+    '',
+    'CONCLUSION SECTION EXCERPT (if found)',
+    conclusion.slice(0, conclusionLimit)
+  ].join('\n');
+  const userText = makeUserText(8500, 3500, 3600);
   let outputText = '';
   if (aiBinding && typeof aiBinding.run === 'function') {
     let result;
@@ -130,8 +174,44 @@ async function getAIReview(audit, profile, selectAIExcerpts, aiBinding, environm
       console.error('run-thesis-audit: Cloudflare Workers AI failed', JSON.stringify({ name: error?.name || 'Error', message: String(error?.message || '').slice(0, 250) }));
       throw new Error('Cloudflare Workers AI could not complete the review. The free daily AI allowance may be exhausted, or the model may be temporarily unavailable. Try again after the quota resets.');
     }
-    outputText = typeof result?.response === 'string' ? result.response : '';
-    if (!outputText) throw new Error('Cloudflare Workers AI returned an empty response. Please try again.');
+    outputText = extractWorkersAIText(result);
+    if (!outputText) {
+      const resultKeys = result && typeof result === 'object' ? Object.keys(result).slice(0, 12) : [];
+      console.warn('run-thesis-audit: Workers AI returned no text; retrying with shorter input', JSON.stringify({
+        resultType: typeof result,
+        resultKeys,
+        responseType: typeof result?.response,
+        responseLength: typeof result?.response === 'string' ? result.response.length : null
+      }));
+      // Retry once with a smaller context; never log thesis text or model output.
+      try {
+        const retry = await aiBinding.run('@cf/meta/llama-3.1-8b-instruct-fast', {
+          messages: [
+            { role: 'system', content: aiPrompt(profile) },
+            { role: 'user', content: makeUserText(5000, 1800, 2200) }
+          ],
+          max_tokens: 1100,
+          temperature: 0.1
+        });
+        outputText = extractWorkersAIText(retry);
+        if (!outputText) {
+          const retryKeys = retry && typeof retry === 'object' ? Object.keys(retry).slice(0, 12) : [];
+          console.warn('run-thesis-audit: Workers AI retry also returned no text', JSON.stringify({
+            resultType: typeof retry,
+            resultKeys: retryKeys,
+            responseType: typeof retry?.response,
+            responseLength: typeof retry?.response === 'string' ? retry.response.length : null
+          }));
+        }
+      } catch (retryError) {
+        console.error('run-thesis-audit: Workers AI short retry failed', JSON.stringify({
+          name: retryError?.name || 'Error',
+          message: String(retryError?.message || '').slice(0, 180)
+        }));
+      }
+    }
+    if (!outputText) throw new Error('Cloudflare Workers AI returned an empty response twice. Please try again with a shorter draft.');
+
   } else if (environment?.OPENAI_API_KEY) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 25000);
