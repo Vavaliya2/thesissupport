@@ -154,18 +154,18 @@ export async function extractDocument(buffer, extension) {
             if (item.hasEOL) {
               if (line.trim()) lines.push(line.trim());
               line = '';
-            } else if (item.str && !/\\s$/.test(item.str)) {
+            } else if (item.str && !/\s$/.test(item.str)) {
               line += ' ';
             }
           }
           if (line.trim()) lines.push(line.trim());
-          pageTexts.push(compact(lines.join('\\n')));
+          pageTexts.push(compact(lines.join('\n')));
         } finally {
           if (typeof page.cleanup === 'function') page.cleanup();
         }
       }
 
-      const text = compact(pageTexts.join('\\n'));
+      const text = compact(pageTexts.join('\n'));
       return { text, pageCount, pageTexts, fileType: 'PDF' };
     } finally {
       try {
