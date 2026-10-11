@@ -159,6 +159,9 @@ export async function cleanupExpiredAuditData(supabase, bucket, maxDeletes = 100
       if (objects.length < 100) break;
       offset += objects.length;
     }
+    const quoteCutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
+    const { error: quoteError } = await supabase.from('quote_requests').delete().lt('created_at', quoteCutoff);
+    if (quoteError) throw quoteError;
     const rateCutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
     const { error: rateError } = await supabase.from('thesis_audit_rate_limits').delete().lt('updated_at', rateCutoff);
     if (rateError) throw rateError;
