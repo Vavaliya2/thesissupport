@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { getSupabase, json, assertSameOrigin, claimAuditSlot, auditEnabled, auditConfigurationIssues, verifyTurnstile, MAX_FILE_BYTES } from './lib/security.mjs';
+import { getSupabase, json, assertSameOrigin, claimAuditSlot, auditEnabled, auditConfigurationIssues, verifyTurnstile, cleanupExpiredAuditData, MAX_FILE_BYTES } from './lib/security.mjs';
 
 export const handler = async (event) => {
   if (event.httpMethod !== 'POST') return json(405, { error: 'Use POST to prepare an upload.' });
@@ -24,6 +24,7 @@ export const handler = async (event) => {
     try { await claimAuditSlot(supabase, event, 'upload', 6, env); }
     catch (err) { return json(err.message.includes('Daily audit limit') ? 429 : 503, { error: err.message }); }
     await verifyTurnstile(body.turnstileToken, event, env);
+    await cleanupExpiredAuditData(supabase, bucket);
     const path = `incoming/${Date.now()}-${randomUUID()}.${extension}`;
     const { data, error } = await supabase.storage.from(bucket).createSignedUploadUrl(path, { upsert: false });
     if (error || !data?.token) {
