@@ -39,43 +39,69 @@ function parseJson(text) {
   }
 }
 
-async function getAIReview(audit, profile, selectAIExcerpts) {
+async function getAIReview(audit, profile, selectAIExcerpts, aiBinding, environment) {
   const { opening, conclusion } = selectAIExcerpts(audit);
   const checkSummary = audit.checks.map(c => `${c.title}: ${c.status.toUpperCase()} — ${c.detail}`).join('\n');
   const userText = `METADATA\nFile type: ${audit.metadata.fileType}\nInstitution profile: ${audit.metadata.profileLabel || profile}\nProfile notes: ${audit.metadata.profileNotes || 'General checks only.'}\nStudy level: ${audit.metadata.studyLevel}\nWords detected: ${audit.metadata.wordCount}\nMain text words (estimated section): ${audit.metadata.mainTextWords}\n\nMECHANICAL CHECKS (may include heuristic warnings)\n${checkSummary}\n\nOPENING SECTION EXCERPT\n${opening}\n\nCONCLUSION SECTION EXCERPT (if found)\n${conclusion}`;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 25000);
-  try {
-    const response = await fetch('https://api.openai.com/v1/responses', {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`, 'Content-Type': 'application/json' },
-      signal: controller.signal,
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || 'gpt-5.4-mini',
-        store: false,
-        max_output_tokens: 1700,
-        input: [
-          { role: 'system', content: [{ type: 'input_text', text: aiPrompt(profile) }] },
-          { role: 'user', content: [{ type: 'input_text', text: userText }] }
-        ]
-      })
-    });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      console.error('run-thesis-audit: AI provider returned status', response.status);
-      if (response.status === 401 || response.status === 403) {
-        throw new Error(`The AI provider rejected the API key or project permissions (HTTP ${response.status}). Check OPENAI_API_KEY and API project access in Netlify.`);
-      }
-      if (response.status === 429) {
-        throw new Error('The AI provider rate limit or billing quota was reached (HTTP 429). Check API billing and usage limits, then try again.');
-      }
-      if (response.status === 400) {
-        throw new Error('The AI provider rejected the request (HTTP 400). Check the configured OPENAI_MODEL and request settings.');
-      }
-      throw new Error(`The AI provider could not complete the review (HTTP ${response.status}). Please try again later.`);
+  let outputText = '';
+  if (aiBinding && typeof aiBinding.run === 'function') {
+    let result;
+    try {
+      result = await aiBinding.run('@cf/meta/llama-3.1-8b-instruct', {
+        messages: [
+          { role: 'system', content: aiPrompt(profile) },
+          { role: 'user', content: userText }
+        ],
+        max_tokens: 1700,
+        temperature: 0.2
+      });
+    } catch (error) {
+      console.error('run-thesis-audit: Cloudflare Workers AI failed', JSON.stringify({ name: error?.name || 'Error', message: String(error?.message || '').slice(0, 250) }));
+      throw new Error('Cloudflare Workers AI could not complete the review. The free daily AI allowance may be exhausted, or the model may be temporarily unavailable. Try again after the quota resets.');
     }
-    const outputText = extractResponseText(payload);
-    const parsed = parseJson(outputText);
+    outputText = typeof result?.response === 'string' ? result.response : '';
+    if (!outputText) throw new Error('Cloudflare Workers AI returned an empty response. Please try again.');
+  } else if (environment?.OPENAI_API_KEY) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 25000);
+    try {
+      const response = await fetch('https://api.openai.com/v1/responses', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${environment.OPENAI_API_KEY}`, 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          model: environment.OPENAI_MODEL || 'gpt-5.4-mini',
+          store: false,
+          max_output_tokens: 1700,
+          input: [
+            { role: 'system', content: [{ type: 'input_text', text: aiPrompt(profile) }] },
+            { role: 'user', content: [{ type: 'input_text', text: userText }] }
+          ]
+        })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        console.error('run-thesis-audit: AI provider returned status', response.status);
+        if (response.status === 401 || response.status === 403) {
+          throw new Error(`The AI provider rejected the API key or project permissions (HTTP ${response.status}). Check OPENAI_API_KEY and API project access.`);
+        }
+        if (response.status === 429) {
+          throw new Error('The OpenAI API rate limit or billing quota was reached (HTTP 429).');
+        }
+        if (response.status === 400) {
+          throw new Error('The AI provider rejected the request (HTTP 400). Check the configured model and request settings.');
+        }
+        throw new Error(`The AI provider could not complete the review (HTTP ${response.status}). Please try again later.`);
+      }
+      outputText = extractResponseText(payload);
+    } catch (err) {
+      if (err.name === 'AbortError') throw new Error('The AI review exceeded its 25-second time limit. The document will be removed; please try again with a smaller file or later.');
+      throw err;
+    } finally { clearTimeout(timeout); }
+  } else {
+    throw new Error('No AI provider is configured. Bind Cloudflare Workers AI as AI, or configure OPENAI_API_KEY for Netlify.');
+  }
+  const parsed = parseJson(outputText);
     return {
       verdict: ['Generally coherent so far', 'Several revisions recommended', 'Prioritise a manual review'].includes(parsed.verdict) ? parsed.verdict : 'Several revisions recommended',
       strengths: Array.isArray(parsed.strengths) ? parsed.strengths.slice(0, 4).map(String) : [],
@@ -93,13 +119,10 @@ async function getAIReview(audit, profile, selectAIExcerpts) {
         questions: Array.isArray(parsed.defenceRisk?.questions) ? parsed.defenceRisk.questions.slice(0, 4).map(x => String(x).slice(0, 250)) : []
       }
     };
-  } catch (err) {
-    if (err.name === 'AbortError') throw new Error('The AI review exceeded its 25-second time limit. The document will be removed; please try again with a smaller file or later.');
-    throw err;
-  } finally { clearTimeout(timeout); }
 }
 
 export const handler = async (event) => {
+  const env = event.environment || process.env;
   let stage = 'request validation';
   if (event.httpMethod !== 'POST') return json(405, { error: 'Use POST to run an audit.', stage });
   let storage = null; let bucket = null; let path = null; let shouldDelete = false;
@@ -107,8 +130,8 @@ export const handler = async (event) => {
     stage = 'validating request origin';
     assertSameOrigin(event);
     stage = 'checking audit configuration';
-    if (!auditEnabled()) {
-      const issues = auditConfigurationIssues();
+    if (!auditEnabled(env)) {
+      const issues = auditConfigurationIssues(env);
       console.error('run-thesis-audit: service unavailable; configuration issues:', issues.join(', '));
       return json(503, { error: `The audit service is not ready. Missing or disabled server configuration: ${issues.join(', ')}.`, stage });
     }
@@ -121,9 +144,9 @@ export const handler = async (event) => {
     if (!/^incoming\/\d+-[0-9a-f-]{36}\.(?:pdf|docx)$/i.test(path)) return json(400, { error: 'The upload reference is invalid or expired. Please upload the file again.', stage });
     if (!PROFILES.has(profile) || !LEVELS.has(level)) return json(400, { error: 'Choose a valid study profile and level.', stage });
     stage = 'connecting to private storage';
-    const client = getSupabase(); storage = client.supabase; bucket = client.bucket; shouldDelete = true;
+    const client = getSupabase(env); storage = client.supabase; bucket = client.bucket; shouldDelete = true;
     stage = 'checking audit rate limit';
-    try { await claimAuditSlot(storage, event, 'run', 3); }
+    try { await claimAuditSlot(storage, event, 'run', 3, env); }
     catch (err) { return json(err.message.includes('Daily audit limit') ? 429 : 503, { error: err.message, stage }); }
     stage = 'downloading uploaded document';
     const { data: fileBlob, error: downloadError } = await storage.storage.from(bucket).download(path);
@@ -139,7 +162,7 @@ export const handler = async (event) => {
     stage = 'running mechanical document checks';
     const audit = runMechanicalChecks(extracted, profile, level);
     stage = 'generating AI review';
-    const aiReview = await getAIReview(audit, profile, selectAIExcerpts);
+    const aiReview = await getAIReview(audit, profile, selectAIExcerpts, env.AI, env);
     stage = 'returning report';
     return json(200, { report: { checks: audit.checks, metadata: audit.metadata, aiReview } });
   } catch (err) {
